@@ -1584,7 +1584,8 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
   input_dt_path <- file.path(output_dir, "gDR_data", "gDR_input.qs2")
   mae_path_final <- file.path(output_dir, "gDR_data", "gDR_mae.qs2")
 
-  if (data_type == "mae" && all(steps == 3)) {
+  # an MAE input skips steps 1 and 2, so its sections come from the MAE whatever the later steps
+  if (data_type == "mae" && !is.null(mae)) {
     params$has_combo <-
       gDRutils::get_supported_experiments("combo") %in% names(mae)
     norm_data <-

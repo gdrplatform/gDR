@@ -1178,3 +1178,15 @@ test_that("run_report saves an MAE passed with the publication step where steps 
     expect_false(file.exists(file.path(out, "current", "gDR_data", "gDR_mae_input.qs2")), info = toString(steps))
   }
 })
+
+test_that("prepare_dynamic_render_params reads an MAE input with the publication step too", {
+  mae <- gDRutils::get_synthetic_data("finalMAE_combo_matrix_small.qs2")
+  out <- withr::local_tempdir()
+  dir.create(file.path(out, "gDR_data"))
+
+  for (steps in list(3, 3:4)) {
+    params <- prepare_dynamic_render_params("mae", mae, out, steps)
+    expect_true(isTRUE(params$has_combo), info = toString(steps))
+    expect_true(is.logical(params$plot_GR_values) && length(params$plot_GR_values) == 1, info = toString(steps))
+  }
+})
