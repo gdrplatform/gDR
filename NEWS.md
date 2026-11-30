@@ -1,3 +1,8 @@
+## gDR 1.13.5 - 2026-11-27
+* fix `run_report()` ignoring `dpi`; the templates now use it as the resolution of their figures
+* fix `run_report()` ignoring an annotation file with another name than the import reads
+* fix `run_report()` with an MAE and the publication step: it saved the MAE unread and dropped combo and GR sections
+
 ## gDR 1.13.4 - 2026-11-24
 * fix `create_symlink_to_current()` linking nowhere for a relative path, and not replacing a dangling `current` link
 
