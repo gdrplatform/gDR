@@ -1,3 +1,6 @@
+## gDR 1.13.6 - 2026-12-01
+* remove the unused Dockerfile, which wrote a GitHub token into an image layer
+
 ## gDR 1.13.5 - 2026-11-27
 * fix `run_report()` ignoring `dpi`; the templates now use it as the resolution of their figures
 * fix `run_report()` ignoring an annotation file with another name than the import reads

@@ -4,7 +4,6 @@
 ^pkgdown$
 ^.*\.Rproj$
 ^\.Rproj\.user$
-Dockerfile 
 _config.yml 
 doc 
 extras
