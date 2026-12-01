@@ -15,7 +15,7 @@ object or a path to a .qs2 file containing an MAE object."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,6 +84,7 @@ object or a path to a <code>.qs2</code> file containing an MAE object.</p>
 <span>  remove_on_failure <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  resume <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  extra_render_params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  render_steps <span class="op">=</span> <span class="va">steps</span>,</span>
 <span>  on_resolve_inputs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  on_start <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  on_before_render <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -226,7 +227,8 @@ and OmicsSomaticMutationsMatrixDamaging should be encoded into a 0-1 scheme</p><
 
 
 <dt id="arg-dpi">dpi<a class="anchor" aria-label="anchor" href="#arg-dpi"></a></dt>
-<dd><p>number defining dpi of all images in report</p></dd>
+<dd><p>number, the resolution of the figures in the report pages; the files in <code>plots/</code> are
+saved at 300 dpi</p></dd>
 
 
 <dt id="arg-embed">embed<a class="anchor" aria-label="anchor" href="#arg-embed"></a></dt>
@@ -286,6 +288,17 @@ pair matches in either order. The subset is written to
 out, and the analysis step lists the selections at its top. A run that publishes its results
 (step 4) takes no selection.
 Default is an empty list.</p></dd>
+
+
+<dt id="arg-render-steps">render_steps<a class="anchor" aria-label="anchor" href="#arg-render-steps"></a></dt>
+<dd><p>Integer vector, the steps whose report is rendered; a subset of
+<code>steps</code>, all of them by default. Steps 1 and 2 write their data
+(<code>gDR_data/gDR_input.qs2</code>, <code>gDR_data/gDR_mae.qs2</code>) whether or not they render:
+<code>run_report()</code> runs <code><a href="import_data.html">import_data()</a></code> and
+<code><a href="https://gdrplatform.github.io/gDRcore/reference/runDrugResponseProcessingPipelineFxns.html">gDRcore::runDrugResponseProcessingPipeline()</a></code> itself, and the templates only read
+what it wrote, so the files are the same for any <code>render_steps</code>. Steps 3 and 4 are
+reports and must be rendered. <code>integer(0)</code> with <code>steps = 1:2</code> processes the data
+without a report.</p></dd>
 
 
 <dt id="arg-on-resolve-inputs">on_resolve_inputs<a class="anchor" aria-label="anchor" href="#arg-on-resolve-inputs"></a></dt>

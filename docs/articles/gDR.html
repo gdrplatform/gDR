@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -343,22 +343,30 @@ function:</p>
 <span><span class="co">#&gt; 4: 0.04890734 0.0000024023028     1  0.04254419 DRC3pHillFitModelFixS0</span></span>
 <span><span class="co">#&gt; 5:         NA              NA    NA          NA   DRCTooFewPointsToFit</span></span>
 <span><span class="co">#&gt; 6:         NA              NA    NA          NA   DRCTooFewPointsToFit</span></span>
-<span><span class="co">#&gt;    fit_source Gnumber DrugName drug_moa Duration    clid CellLineName Tissue</span></span>
-<span><span class="co">#&gt;        &lt;char&gt;  &lt;char&gt;   &lt;char&gt;   &lt;char&gt;    &lt;num&gt;  &lt;char&gt;       &lt;char&gt; &lt;char&gt;</span></span>
-<span><span class="co">#&gt; 1:        gDR  G00002 drug_002    moa_A      168 CL00011  cellline_BA breast</span></span>
-<span><span class="co">#&gt; 2:        gDR  G00002 drug_002    moa_A      168 CL00011  cellline_BA breast</span></span>
-<span><span class="co">#&gt; 3:        gDR  G00004 drug_004    moa_A      168 CL00011  cellline_BA breast</span></span>
-<span><span class="co">#&gt; 4:        gDR  G00004 drug_004    moa_A      168 CL00011  cellline_BA breast</span></span>
-<span><span class="co">#&gt; 5:        gDR  G00011 drug_011    moa_B      168 CL00011  cellline_BA breast</span></span>
-<span><span class="co">#&gt; 6:        gDR  G00011 drug_011    moa_B      168 CL00011  cellline_BA breast</span></span>
-<span><span class="co">#&gt;    parental_identifier subtype ReferenceDivisionTime</span></span>
-<span><span class="co">#&gt;                 &lt;char&gt;  &lt;char&gt;                 &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:         cellline_BA unknown                    26</span></span>
-<span><span class="co">#&gt; 2:         cellline_BA unknown                    26</span></span>
-<span><span class="co">#&gt; 3:         cellline_BA unknown                    26</span></span>
-<span><span class="co">#&gt; 4:         cellline_BA unknown                    26</span></span>
-<span><span class="co">#&gt; 5:         cellline_BA unknown                    26</span></span>
-<span><span class="co">#&gt; 6:         cellline_BA unknown                    26</span></span></code></pre></div>
+<span><span class="co">#&gt;    fit_message fit_source       fit_id Gnumber DrugName drug_moa Duration</span></span>
+<span><span class="co">#&gt;         &lt;char&gt;     &lt;char&gt;       &lt;char&gt;  &lt;char&gt;   &lt;char&gt;   &lt;char&gt;    &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:                    gDR 7207b9e81092  G00002 drug_002    moa_A      168</span></span>
+<span><span class="co">#&gt; 2:                    gDR 7207b9e81092  G00002 drug_002    moa_A      168</span></span>
+<span><span class="co">#&gt; 3:                    gDR 7207b9e81092  G00004 drug_004    moa_A      168</span></span>
+<span><span class="co">#&gt; 4:                    gDR 7207b9e81092  G00004 drug_004    moa_A      168</span></span>
+<span><span class="co">#&gt; 5:                    gDR 7207b9e81092  G00011 drug_011    moa_B      168</span></span>
+<span><span class="co">#&gt; 6:                    gDR 7207b9e81092  G00011 drug_011    moa_B      168</span></span>
+<span><span class="co">#&gt;       clid CellLineName Tissue parental_identifier subtype</span></span>
+<span><span class="co">#&gt;     &lt;char&gt;       &lt;char&gt; &lt;char&gt;              &lt;char&gt;  &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1: CL00011  cellline_BA breast         cellline_BA unknown</span></span>
+<span><span class="co">#&gt; 2: CL00011  cellline_BA breast         cellline_BA unknown</span></span>
+<span><span class="co">#&gt; 3: CL00011  cellline_BA breast         cellline_BA unknown</span></span>
+<span><span class="co">#&gt; 4: CL00011  cellline_BA breast         cellline_BA unknown</span></span>
+<span><span class="co">#&gt; 5: CL00011  cellline_BA breast         cellline_BA unknown</span></span>
+<span><span class="co">#&gt; 6: CL00011  cellline_BA breast         cellline_BA unknown</span></span>
+<span><span class="co">#&gt;    ReferenceDivisionTime</span></span>
+<span><span class="co">#&gt;                    &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:                    26</span></span>
+<span><span class="co">#&gt; 2:                    26</span></span>
+<span><span class="co">#&gt; 3:                    26</span></span>
+<span><span class="co">#&gt; 4:                    26</span></span>
+<span><span class="co">#&gt; 5:                    26</span></span>
+<span><span class="co">#&gt; 6:                    26</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -397,58 +405,60 @@ heatmaps, etc.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kableExtra_1.4.1  gDR_1.13.2        gDRutils_1.11.26  gDRimport_1.11.17</span></span>
-<span><span class="co">#&gt; [5] gDRcore_1.11.33   BiocStyle_2.41.0 </span></span>
+<span><span class="co">#&gt; [1] kableExtra_1.4.1 gDR_1.13.6       gDRutils_1.13.5  gDRimport_1.13.1</span></span>
+<span><span class="co">#&gt; [5] gDRcore_1.13.6   BiocStyle_2.43.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] viridisLite_0.4.3           farver_2.1.2               </span></span>
-<span><span class="co">#&gt;  [3] fastmap_1.2.0               BumpyMatrix_1.21.0         </span></span>
-<span><span class="co">#&gt;  [5] TH.data_1.1-5               digest_0.6.39              </span></span>
-<span><span class="co">#&gt;  [7] lifecycle_1.0.5             survival_3.8-12            </span></span>
-<span><span class="co">#&gt;  [9] magrittr_2.0.5              compiler_4.6.2             </span></span>
-<span><span class="co">#&gt; [11] rlang_1.3.0                 sass_0.5.0                 </span></span>
-<span><span class="co">#&gt; [13] drc_4.0-0                   tools_4.6.2                </span></span>
-<span><span class="co">#&gt; [15] plotrix_3.8-14              yaml_2.3.12                </span></span>
-<span><span class="co">#&gt; [17] data.table_1.18.6.1         knitr_1.52                 </span></span>
-<span><span class="co">#&gt; [19] lambda.r_1.2.6              S4Arrays_1.13.3            </span></span>
-<span><span class="co">#&gt; [21] DelayedArray_0.39.8         xml2_1.6.0                 </span></span>
-<span><span class="co">#&gt; [23] RColorBrewer_1.1-3          abind_1.4-8                </span></span>
-<span><span class="co">#&gt; [25] multcomp_1.4-32             BiocParallel_1.47.0        </span></span>
-<span><span class="co">#&gt; [27] purrr_1.2.2                 BiocGenerics_0.59.13       </span></span>
-<span><span class="co">#&gt; [29] desc_1.4.3                  grid_4.6.2                 </span></span>
-<span><span class="co">#&gt; [31] stats4_4.6.2                scales_1.4.0               </span></span>
-<span><span class="co">#&gt; [33] gtools_3.9.5                MASS_7.3-66                </span></span>
-<span><span class="co">#&gt; [35] MultiAssayExperiment_1.39.1 SummarizedExperiment_1.43.0</span></span>
-<span><span class="co">#&gt; [37] mvtnorm_1.4-2               cli_3.6.6                  </span></span>
-<span><span class="co">#&gt; [39] rmarkdown_2.32              ragg_1.5.2                 </span></span>
-<span><span class="co">#&gt; [41] generics_0.1.4              otel_0.3.0                 </span></span>
-<span><span class="co">#&gt; [43] rstudioapi_0.19.0           readxl_1.6.0               </span></span>
-<span><span class="co">#&gt; [45] cachem_1.1.0                stringr_1.6.0              </span></span>
-<span><span class="co">#&gt; [47] splines_4.6.2               assertthat_0.2.1           </span></span>
-<span><span class="co">#&gt; [49] parallel_4.6.2              BiocManager_1.30.27        </span></span>
-<span><span class="co">#&gt; [51] formatR_1.14                cellranger_1.1.0           </span></span>
-<span><span class="co">#&gt; [53] XVector_0.53.0              matrixStats_1.5.0          </span></span>
-<span><span class="co">#&gt; [55] vctrs_0.7.3                 Matrix_1.7-6               </span></span>
-<span><span class="co">#&gt; [57] sandwich_3.1-3              jsonlite_2.0.0             </span></span>
-<span><span class="co">#&gt; [59] carData_3.0-6               bookdown_0.48              </span></span>
-<span><span class="co">#&gt; [61] car_3.1-5                   IRanges_2.47.5             </span></span>
-<span><span class="co">#&gt; [63] S4Vectors_0.51.10           Formula_1.2-6              </span></span>
-<span><span class="co">#&gt; [65] systemfonts_1.3.4           testthat_3.3.2             </span></span>
-<span><span class="co">#&gt; [67] jquerylib_0.1.4             rematch_2.0.0              </span></span>
-<span><span class="co">#&gt; [69] glue_1.8.1                  pkgdown_2.2.1              </span></span>
-<span><span class="co">#&gt; [71] codetools_0.2-20            stringi_1.8.9              </span></span>
-<span><span class="co">#&gt; [73] futile.logger_1.4.9         GenomicRanges_1.65.4       </span></span>
-<span><span class="co">#&gt; [75] tibble_3.3.1                pillar_1.11.1              </span></span>
-<span><span class="co">#&gt; [77] htmltools_0.5.9             Seqinfo_1.3.2              </span></span>
-<span><span class="co">#&gt; [79] brio_1.1.5                  R6_2.6.1                   </span></span>
-<span><span class="co">#&gt; [81] textshaping_1.1.0           evaluate_1.0.5             </span></span>
-<span><span class="co">#&gt; [83] lattice_0.23-1              Biobase_2.73.2             </span></span>
-<span><span class="co">#&gt; [85] futile.options_1.0.1        backports_1.5.1            </span></span>
-<span><span class="co">#&gt; [87] bslib_0.12.0                svglite_2.2.2              </span></span>
-<span><span class="co">#&gt; [89] SparseArray_1.13.5          checkmate_2.3.4            </span></span>
-<span><span class="co">#&gt; [91] xfun_0.62                   fs_2.1.0                   </span></span>
-<span><span class="co">#&gt; [93] MatrixGenerics_1.25.0       zoo_1.9-1                  </span></span>
-<span><span class="co">#&gt; [95] pkgconfig_2.0.3</span></span></code></pre></div>
+<span><span class="co">#&gt;  [3] R.utils_2.13.0              fastmap_1.2.0              </span></span>
+<span><span class="co">#&gt;  [5] BumpyMatrix_1.23.0          TH.data_1.1-5              </span></span>
+<span><span class="co">#&gt;  [7] digest_0.6.39               lifecycle_1.0.5            </span></span>
+<span><span class="co">#&gt;  [9] survival_3.8-12             magrittr_2.0.5             </span></span>
+<span><span class="co">#&gt; [11] compiler_4.6.2              rlang_1.3.0                </span></span>
+<span><span class="co">#&gt; [13] sass_0.5.0                  drc_4.0-0                  </span></span>
+<span><span class="co">#&gt; [15] tools_4.6.2                 plotrix_3.8-14             </span></span>
+<span><span class="co">#&gt; [17] yaml_2.3.12                 data.table_1.18.6.1        </span></span>
+<span><span class="co">#&gt; [19] knitr_1.52                  lambda.r_1.2.6             </span></span>
+<span><span class="co">#&gt; [21] S4Arrays_1.15.0             DelayedArray_0.41.0        </span></span>
+<span><span class="co">#&gt; [23] xml2_1.6.0                  RColorBrewer_1.1-3         </span></span>
+<span><span class="co">#&gt; [25] multcomp_1.4-32             abind_1.4-8                </span></span>
+<span><span class="co">#&gt; [27] BiocParallel_1.49.0         purrr_1.2.2                </span></span>
+<span><span class="co">#&gt; [29] BiocGenerics_0.61.0         desc_1.4.3                 </span></span>
+<span><span class="co">#&gt; [31] R.oo_1.27.1                 grid_4.6.2                 </span></span>
+<span><span class="co">#&gt; [33] stats4_4.6.2                scales_1.4.0               </span></span>
+<span><span class="co">#&gt; [35] gtools_3.9.5                MASS_7.3-66                </span></span>
+<span><span class="co">#&gt; [37] MultiAssayExperiment_1.41.0 SummarizedExperiment_1.45.0</span></span>
+<span><span class="co">#&gt; [39] mvtnorm_1.5-0               cli_3.6.6                  </span></span>
+<span><span class="co">#&gt; [41] rmarkdown_2.32              ragg_1.5.2                 </span></span>
+<span><span class="co">#&gt; [43] generics_0.1.4              otel_0.3.0                 </span></span>
+<span><span class="co">#&gt; [45] rstudioapi_0.19.0           readxl_1.6.0               </span></span>
+<span><span class="co">#&gt; [47] cachem_1.1.0                stringr_1.6.0              </span></span>
+<span><span class="co">#&gt; [49] splines_4.6.2               assertthat_0.2.1           </span></span>
+<span><span class="co">#&gt; [51] parallel_4.6.2              BiocManager_1.30.27        </span></span>
+<span><span class="co">#&gt; [53] formatR_1.14                cellranger_1.1.0           </span></span>
+<span><span class="co">#&gt; [55] XVector_0.55.0              matrixStats_1.5.0          </span></span>
+<span><span class="co">#&gt; [57] vctrs_0.7.3                 sandwich_3.1-3             </span></span>
+<span><span class="co">#&gt; [59] Matrix_1.7-6                jsonlite_2.0.0             </span></span>
+<span><span class="co">#&gt; [61] carData_3.0-6               bookdown_0.48              </span></span>
+<span><span class="co">#&gt; [63] car_3.1-5                   IRanges_2.49.0             </span></span>
+<span><span class="co">#&gt; [65] S4Vectors_0.53.0            Formula_1.2-6              </span></span>
+<span><span class="co">#&gt; [67] systemfonts_1.3.4           testthat_3.3.2             </span></span>
+<span><span class="co">#&gt; [69] jquerylib_0.1.4             rio_1.3.1                  </span></span>
+<span><span class="co">#&gt; [71] rematch_2.0.0               glue_1.8.1                 </span></span>
+<span><span class="co">#&gt; [73] pkgdown_2.2.1               codetools_0.2-20           </span></span>
+<span><span class="co">#&gt; [75] stringi_1.8.9               futile.logger_1.4.9        </span></span>
+<span><span class="co">#&gt; [77] GenomicRanges_1.67.0        tibble_3.3.1               </span></span>
+<span><span class="co">#&gt; [79] pillar_1.11.1               htmltools_0.5.9            </span></span>
+<span><span class="co">#&gt; [81] Seqinfo_1.5.0               brio_1.1.5                 </span></span>
+<span><span class="co">#&gt; [83] R6_2.6.1                    textshaping_1.1.0          </span></span>
+<span><span class="co">#&gt; [85] evaluate_1.0.5              lattice_0.23-1             </span></span>
+<span><span class="co">#&gt; [87] Biobase_2.75.0              futile.options_1.0.1       </span></span>
+<span><span class="co">#&gt; [89] R.methodsS3_1.8.2           backports_1.5.1            </span></span>
+<span><span class="co">#&gt; [91] bslib_0.12.0                svglite_2.2.2              </span></span>
+<span><span class="co">#&gt; [93] SparseArray_1.15.0          checkmate_2.3.4            </span></span>
+<span><span class="co">#&gt; [95] xfun_0.62                   zoo_1.9-1                  </span></span>
+<span><span class="co">#&gt; [97] fs_2.1.0                    MatrixGenerics_1.27.0      </span></span>
+<span><span class="co">#&gt; [99] pkgconfig_2.0.3</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

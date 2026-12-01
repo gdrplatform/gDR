@@ -42,6 +42,7 @@ run_report(
   remove_on_failure = TRUE,
   resume = FALSE,
   extra_render_params = list(),
+  render_steps = steps,
   on_resolve_inputs = NULL,
   on_start = NULL,
   on_before_render = NULL,
@@ -200,7 +201,8 @@ run_report(
 
 - dpi:
 
-  number defining dpi of all images in report
+  number, the resolution of the figures in the report pages; the files
+  in `plots/` are saved at 300 dpi
 
 - embed:
 
@@ -277,6 +279,20 @@ run_report(
   longer has are left out, and the analysis step lists the selections at
   its top. A run that publishes its results (step 4) takes no selection.
   Default is an empty list.
+
+- render_steps:
+
+  Integer vector, the steps whose report is rendered; a subset of
+  `steps`, all of them by default. Steps 1 and 2 write their data
+  (`gDR_data/gDR_input.qs2`, `gDR_data/gDR_mae.qs2`) whether or not they
+  render: `run_report()` runs
+  [`import_data()`](https://gdrplatform.github.io/gDR/reference/import_data.md)
+  and
+  [`gDRcore::runDrugResponseProcessingPipeline()`](https://gdrplatform.github.io/gDRcore/reference/runDrugResponseProcessingPipelineFxns.html)
+  itself, and the templates only read what it wrote, so the files are
+  the same for any `render_steps`. Steps 3 and 4 are reports and must be
+  rendered. `integer(0)` with `steps = 1:2` processes the data without a
+  report.
 
 - on_resolve_inputs:
 

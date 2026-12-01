@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,26 @@
       <small>Source: <a href="https://github.com/gdrplatform/gDR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.13.6" id="gdr-1136---2026-12-01">gDR 1.13.6 - 2026-12-01<a class="anchor" aria-label="anchor" href="#gdr-1136---2026-12-01"></a></h2>
+<ul><li>remove the unused Dockerfile, which wrote a GitHub token into an image layer</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.13.5" id="gdr-1135---2026-11-27">gDR 1.13.5 - 2026-11-27<a class="anchor" aria-label="anchor" href="#gdr-1135---2026-11-27"></a></h2>
+<ul><li>fix <code><a href="../reference/run_report.html">run_report()</a></code> ignoring <code>dpi</code>; the templates now use it as the resolution of their figures</li>
+<li>fix <code><a href="../reference/run_report.html">run_report()</a></code> ignoring an annotation file with another name than the import reads</li>
+<li>fix <code><a href="../reference/run_report.html">run_report()</a></code> with an MAE and the publication step: it saved the MAE unread and dropped combo and GR sections</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.13.4" id="gdr-1134---2026-11-24">gDR 1.13.4 - 2026-11-24<a class="anchor" aria-label="anchor" href="#gdr-1134---2026-11-24"></a></h2>
+<ul><li>fix <code><a href="../reference/create_symlink_to_current.html">create_symlink_to_current()</a></code> linking nowhere for a relative path, and not replacing a dangling <code>current</code> link</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.13.3" id="gdr-1133---2026-11-24">gDR 1.13.3 - 2026-11-24<a class="anchor" aria-label="anchor" href="#gdr-1133---2026-11-24"></a></h2>
+<ul><li>change <code><a href="../reference/import_data.html">import_data()</a></code> to import and annotate every input type; <code>instrument</code> is detected unless given</li>
+<li>change <code><a href="../reference/run_report.html">run_report()</a></code> to run the data of steps 1-2 itself, with <code>render_steps</code> picking the pages to render, or none</li>
+<li>change the processing step to process every data type, add PRISM curves, stop on duplicate files, skip Incucyte</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.13.2" id="gdr-1132---2026-11-24">gDR 1.13.2 - 2026-11-24<a class="anchor" aria-label="anchor" href="#gdr-1132---2026-11-24"></a></h2>
 <ul><li>add the curves of a PRISM DRC table to the report (prism_drc_path) and compare them with the gDR fits</li>

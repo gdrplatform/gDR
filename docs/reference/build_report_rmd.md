@@ -200,7 +200,8 @@ build_report_rmd(
 
 - dpi:
 
-  number defining dpi of all images in report
+  number, the resolution of the figures in the report pages; the files
+  in `plots/` are saved at 300 dpi
 
 - embed:
 

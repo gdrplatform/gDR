@@ -1,5 +1,44 @@
 # Changelog
 
+## gDR 1.13.6 - 2026-12-01
+
+- remove the unused Dockerfile, which wrote a GitHub token into an image
+  layer
+
+## gDR 1.13.5 - 2026-11-27
+
+- fix
+  [`run_report()`](https://gdrplatform.github.io/gDR/reference/run_report.md)
+  ignoring `dpi`; the templates now use it as the resolution of their
+  figures
+- fix
+  [`run_report()`](https://gdrplatform.github.io/gDR/reference/run_report.md)
+  ignoring an annotation file with another name than the import reads
+- fix
+  [`run_report()`](https://gdrplatform.github.io/gDR/reference/run_report.md)
+  with an MAE and the publication step: it saved the MAE unread and
+  dropped combo and GR sections
+
+## gDR 1.13.4 - 2026-11-24
+
+- fix
+  [`create_symlink_to_current()`](https://gdrplatform.github.io/gDR/reference/create_symlink_to_current.md)
+  linking nowhere for a relative path, and not replacing a dangling
+  `current` link
+
+## gDR 1.13.3 - 2026-11-24
+
+- change
+  [`import_data()`](https://gdrplatform.github.io/gDR/reference/import_data.md)
+  to import and annotate every input type; `instrument` is detected
+  unless given
+- change
+  [`run_report()`](https://gdrplatform.github.io/gDR/reference/run_report.md)
+  to run the data of steps 1-2 itself, with `render_steps` picking the
+  pages to render, or none
+- change the processing step to process every data type, add PRISM
+  curves, stop on duplicate files, skip Incucyte
+
 ## gDR 1.13.2 - 2026-11-24
 
 - add the curves of a PRISM DRC table to the report (prism_drc_path) and
