@@ -301,7 +301,7 @@ head(convert_se_assay_to_dt(se, "Metrics"))
 #> 6:      1             -0.823909          NA      -Inf        NA        NA
 #>           rss         p_value   x_0       x_inf               fit_type
 #>         <num>           <num> <num>       <num>                 <char>
-#> 1: 0.06111735 0.0055517820959     1 -0.76364407 DRC3pHillFitModelFixS0
+#> 1: 0.06111735 0.0055517820958     1 -0.76364406 DRC3pHillFitModelFixS0
 #> 2: 0.03159935 0.0001450862960     1  0.14499197 DRC3pHillFitModelFixS0
 #> 3: 0.03576754 0.0000003349268     1 -0.48824612 DRC3pHillFitModelFixS0
 #> 4: 0.04890734 0.0000024023028     1  0.04254419 DRC3pHillFitModelFixS0
@@ -367,8 +367,8 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.6       gDRutils_1.13.5  gDRimport_1.13.1
-#> [5] gDRcore_1.13.6   BiocStyle_2.43.0
+#> [1] kableExtra_1.4.1 gDR_1.13.7       gDRutils_1.13.11 gDRimport_1.13.4
+#> [5] gDRcore_1.13.10  BiocStyle_2.43.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] viridisLite_0.4.3           farver_2.1.2               
@@ -385,7 +385,7 @@ sessionInfo()
 #> [23] xml2_1.6.0                  RColorBrewer_1.1-3         
 #> [25] multcomp_1.4-32             abind_1.4-8                
 #> [27] BiocParallel_1.49.0         purrr_1.2.2                
-#> [29] BiocGenerics_0.61.0         desc_1.4.3                 
+#> [29] BiocGenerics_0.61.1         desc_1.4.3                 
 #> [31] R.oo_1.27.1                 grid_4.6.2                 
 #> [33] stats4_4.6.2                scales_1.4.0               
 #> [35] gtools_3.9.5                MASS_7.3-66                
@@ -403,7 +403,7 @@ sessionInfo()
 #> [59] Matrix_1.7-6                jsonlite_2.0.0             
 #> [61] carData_3.0-6               bookdown_0.48              
 #> [63] car_3.1-5                   IRanges_2.49.0             
-#> [65] S4Vectors_0.53.0            Formula_1.2-6              
+#> [65] S4Vectors_0.53.1            Formula_1.2-6              
 #> [67] systemfonts_1.3.4           testthat_3.3.2             
 #> [69] jquerylib_0.1.4             rio_1.3.1                  
 #> [71] rematch_2.0.0               glue_1.8.1                 
@@ -418,7 +418,7 @@ sessionInfo()
 #> [89] R.methodsS3_1.8.2           backports_1.5.1            
 #> [91] bslib_0.12.0                svglite_2.2.2              
 #> [93] SparseArray_1.15.0          checkmate_2.3.4            
-#> [95] xfun_0.62                   zoo_1.9-1                  
+#> [95] xfun_0.63                   zoo_1.9-1                  
 #> [97] fs_2.1.0                    MatrixGenerics_1.27.0      
 #> [99] pkgconfig_2.0.3
 ```

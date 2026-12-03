@@ -149,13 +149,13 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-01 15:27:12] Manifest loaded successfully
-#> INFO [2026-12-01 15:27:12] Reading Template_7daytreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-01 15:27:12] Reading Template_Untreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-01 15:27:12] Loading Template_7daytreated.xlsx
-#> INFO [2026-12-01 15:27:12] Loading Template_Untreated.xlsx
-#> INFO [2026-12-01 15:27:12] Templates loaded successfully!
-#> INFO [2026-12-01 15:27:12] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
+#> INFO [2026-12-03 18:09:04] Manifest loaded successfully
+#> INFO [2026-12-03 18:09:04] Reading Template_7daytreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-03 18:09:04] Reading Template_Untreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-03 18:09:04] Loading Template_7daytreated.xlsx
+#> INFO [2026-12-03 18:09:04] Loading Template_Untreated.xlsx
+#> INFO [2026-12-03 18:09:04] Templates loaded successfully!
+#> INFO [2026-12-03 18:09:04] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -182,14 +182,14 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-01 15:27:13] Plate 201904190a read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904190b read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904190c read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904190d read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904190e read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904190f read; 384 wells
-#> INFO [2026-12-01 15:27:13] File done
-#> INFO [2026-12-01 15:27:13] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
+#> INFO [2026-12-03 18:09:04] Plate 201904190a read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904190b read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904190c read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904190d read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904190e read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904190f read; 384 wells
+#> INFO [2026-12-03 18:09:04] File done
+#> INFO [2026-12-03 18:09:04] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -216,15 +216,15 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-01 15:27:13] Plate 201904197a read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904197b read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904197c read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904197d read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904197e read; 384 wells
-#> INFO [2026-12-01 15:27:13] Plate 201904197f read; 384 wells
-#> INFO [2026-12-01 15:27:13] File done
-#> INFO [2026-12-01 15:27:13] Merging data
-#> INFO [2026-12-01 15:27:13] Merging the metadata (manifest and treatment files)
-#> WARN [2026-12-01 15:27:13] 4608 well loaded, 768 wells discarded for lack of annotation,
+#> INFO [2026-12-03 18:09:04] Plate 201904197a read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904197b read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904197c read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904197d read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904197e read; 384 wells
+#> INFO [2026-12-03 18:09:04] Plate 201904197f read; 384 wells
+#> INFO [2026-12-03 18:09:04] File done
+#> INFO [2026-12-03 18:09:04] Merging data
+#> INFO [2026-12-03 18:09:04] Merging the metadata (manifest and treatment files)
+#> WARN [2026-12-03 18:09:04] 4608 well loaded, 768 wells discarded for lack of annotation,
 #>     3840 data point selected
 ```
