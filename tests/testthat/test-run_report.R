@@ -612,6 +612,53 @@ test_that("determine_data_type detects long_table input", {
   expect_equal(det(list(qcs_id = "Q1", long_table = "some.csv")), "qcs")
 })
 
+test_that("determine_data_type classifies an Incucyte draft by its templates", {
+  det <- gDR:::determine_data_type
+  templates <- system.file("report_templates", package = "gDR")
+  incucyte <- file.path(templates, "incucyte")
+  bench_args <- list(manifest = "manifest.xlsx", treatment = "template.xlsx", raw_data = "results.xlsx")
+
+  # the draft run has no configuration file yet, only the Incucyte templates
+  expect_equal(det(c(bench_args, list(rmd_template_path = c(incucyte, templates)))), "incucyte")
+  expect_equal(det(c(bench_args, list(rmd_template_path = incucyte))), "incucyte")
+
+  # a configuration file still makes the run Incucyte on its own
+  expect_equal(det(c(bench_args, list(configuration_file_path = "params.yml"))), "incucyte")
+})
+
+test_that("determine_data_type keeps a bench run bench when the Incucyte templates are not first", {
+  det <- gDR:::determine_data_type
+  templates <- system.file("report_templates", package = "gDR")
+  incucyte <- file.path(templates, "incucyte")
+  bench_args <- list(manifest = "manifest.xlsx", treatment = "template.xlsx", raw_data = "results.xlsx")
+
+  expect_equal(det(bench_args), "bench")
+  expect_equal(det(c(bench_args, list(rmd_template_path = templates))), "bench")
+  # the import template is taken from the first directory that holds it
+  expect_equal(det(c(bench_args, list(rmd_template_path = c(templates, incucyte)))), "bench")
+
+  # a deployment directory with its own import template wins over the Incucyte one
+  custom <- tempfile()
+  dir.create(custom)
+  on.exit(unlink(custom, recursive = TRUE))
+  file.create(file.path(custom, "1-data_import.Rmd"))
+  expect_equal(det(c(bench_args, list(rmd_template_path = c(custom, incucyte)))), "bench")
+})
+
+test_that("setup_run_environment returns an absolute directory for a relative output_dir", {
+  # a relative path, resolved against the working directory of the tests
+  rel <- basename(tempfile("run_env_"))
+  on.exit(unlink(rel, recursive = TRUE))
+
+  env <- gDR:::setup_run_environment(rel)
+  close(env$stdout_con)
+  close(env$stderr_con)
+
+  # the templates are rendered from another working directory, so a relative one is not found
+  expect_equal(env$output_dir, normalizePath(file.path(rel, "v1")))
+  expect_true(startsWith(env$output_dir, "/"))
+})
+
 test_that("validate_and_prepare_inputs handles long_table input", {
   val_func <- gDR:::validate_and_prepare_inputs
 

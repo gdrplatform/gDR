@@ -1,3 +1,7 @@
+## gDR 1.13.7 - 2026-12-03
+* fix `run_report()` importing an Incucyte draft run, which has no configuration file yet, with the EnVision reader
+* fix `run_report()` with a relative `output_dir`, which the templates could not find
+
 ## gDR 1.13.6 - 2026-12-01
 * remove the unused Dockerfile, which wrote a GitHub token into an image layer
 
