@@ -1117,6 +1117,9 @@ setup_run_environment <- function(output_dir,
       stop(sprintf(msg1, log_dir))
     }
   }
+  # absolute, as in resume mode: the templates are rendered from another working directory
+  versioned_dir <- normalizePath(versioned_dir)
+  log_dir <- file.path(versioned_dir, "logs")
 
   # If resuming, append to logs; otherwise overwrite/create new
   log_mode <- if (resume) "at" else "wt"
@@ -1375,7 +1378,8 @@ determine_data_type <- function(args, output_dir = args$output_dir) {
   } else if (!is.null(args$mae)) {
     "mae"
   } else if (!is_null_or_empty(args$manifest)) {
-    if (!is_null_or_empty(args$configuration_file_path)) {
+    if (!is_null_or_empty(args$configuration_file_path) ||
+          uses_incucyte_templates(args$rmd_template_path)) {
       "incucyte"
     } else {
       "bench"
@@ -1391,6 +1395,27 @@ determine_data_type <- function(args, output_dir = args$output_dir) {
            "'long_table', 'prism_data_path', 'mae', or 'manifest' files.")
     }
   }
+}
+
+#' Check whether a run takes its data import template from the Incucyte templates of gDR
+#'
+#' The draft run of an Incucyte analysis has no configuration file yet, since the draft is what
+#' writes it, so the templates are what marks the run as Incucyte. Each template is taken from
+#' the first directory of \code{rmd_template_path} that holds it (\code{find_template()}).
+#'
+#' @param rmd_template_path Character vector of template directories, or \code{NULL}.
+#'
+#' @return \code{TRUE} if \code{1-data_import.Rmd} is taken from the Incucyte templates of gDR.
+#'
+#' @keywords internal
+uses_incucyte_templates <- function(rmd_template_path) {
+  if (is_null_or_empty(rmd_template_path)) {
+    return(FALSE)
+  }
+  import_template <- find_template("1-data_import.Rmd", rmd_template_path)
+  incucyte_dir <- system.file("report_templates", "incucyte", package = "gDR")
+  !is.na(import_template) && nzchar(incucyte_dir) &&
+    identical(normalizePath(dirname(import_template)), normalizePath(incucyte_dir))
 }
 
 #' Validate and prepare script inputs based on data type
