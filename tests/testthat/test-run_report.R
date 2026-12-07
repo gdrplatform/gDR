@@ -1237,3 +1237,17 @@ test_that("prepare_dynamic_render_params reads an MAE input with the publication
     expect_true(is.logical(params$plot_GR_values) && length(params$plot_GR_values) == 1, info = toString(steps))
   }
 })
+
+test_that("has_combo_layout tells the drug pair layouts of the combination experiment", {
+  matrix_mae <- gDRutils::get_synthetic_data("finalMAE_combo_matrix_small")
+  expect_true(gDR:::has_combo_layout(matrix_mae, "matrix"))
+  expect_false(gDR:::has_combo_layout(matrix_mae, "codilution"))
+
+  # a co-dilution screen processed as combination
+  cd_se <- gDRutils::get_synthetic_data("finalMAE_combo_codilution_small")[[gDRutils::get_supported_experiments("cd")]]
+  cd_mae <- MultiAssayExperiment::MultiAssayExperiment(experiments = list(combination = cd_se))
+  expect_true(gDR:::has_combo_layout(cd_mae, "codilution"))
+
+  expect_false(gDR:::has_combo_layout(gDRutils::get_synthetic_data("finalMAE_small"), "codilution"))
+  expect_error(gDR:::has_combo_layout(matrix_mae, "triple"), "layout")
+})

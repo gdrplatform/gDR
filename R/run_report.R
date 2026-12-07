@@ -163,7 +163,8 @@
 #'     \item \code{plots_to_generate}: sections of the report, from \code{"sa_drc_by_drug"},
 #'       \code{"sa_drc_by_cl"}, \code{"sa_heatmap"}, \code{"sa_boxplot_cl"},
 #'       \code{"sa_boxplot_drug"}, \code{"sa_boxplot_tissue"}, \code{"combo_drc"},
-#'       \code{"combo_metrics_panel"}, \code{"combo_isoref"}, \code{"combo_heatmap"},
+#'       \code{"combo_metrics_panel"}, \code{"combo_isoref"}, \code{"combo_layouts"},
+#'       \code{"combo_codilution"} (drawn only when the data have co-dilution pairs), \code{"combo_heatmap"},
 #'       \code{"combo_boxplot_cl"}, \code{"combo_boxplot_drug"}, \code{"combo_boxplot_tissue"};
 #'     \item \code{table_format}: formats of the assay tables, \code{"xlsx"} (a workbook per
 #'       experiment type, the default) and \code{"csv"} (a file per experiment type and assay);
@@ -1596,7 +1597,7 @@ has_fit_source <- function(mae, fit_source) {
 #' @param output_dir Character string for the output directory.
 #' @param steps A numeric vector of pipeline steps to run.
 #'
-#' @return A list of dynamic parameters (`has_combo`, `plot_iso`, `plot_GR_values`,
+#' @return A list of dynamic parameters (`has_combo`, `has_codilution`, `plot_iso`, `plot_GR_values`,
 #'   `has_prism_fits`).
 #' @keywords internal
 prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
@@ -1618,6 +1619,7 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
     params$plot_GR_values <-
       any(!is.na(norm_data[norm_data$normalization_type == "GR", "x"]))
     params$has_prism_fits <- has_fit_source(mae, "PRISM")
+    params$has_codilution <- has_combo_layout(mae, "codilution")
   } else if (file.exists(input_dt_path)) {
     raw_data <- qs2::qs_read(input_dt_path)
     ids <- gDRutils::get_env_identifiers()
@@ -1635,6 +1637,9 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
     if (is.null(params$has_prism_fits)) {
       params$has_prism_fits <- has_fit_source(final_mae, "PRISM")
     }
+    if (is.null(params$has_codilution)) {
+      params$has_codilution <- has_combo_layout(final_mae, "codilution")
+    }
     if (gDRutils::get_supported_experiments("combo") %in% names(final_mae)) {
       combo_se <-
         final_mae[[gDRutils::get_supported_experiments("combo")]]
@@ -1645,6 +1650,27 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
     }
   }
   return(params)
+}
+
+#' Whether the combination experiment has drug pairs of a layout
+#'
+#' @param mae A MultiAssayExperiment object.
+#' @param layout Character string, a layout of \code{gDRutils::get_combo_layout()}: \code{"matrix"},
+#'   \code{"cotreatment"} or \code{"codilution"}.
+#'
+#' @return Logical, \code{TRUE} when at least one drug pair and cell line of the combination
+#'   experiment has the layout.
+#' @keywords internal
+has_combo_layout <- function(mae, layout) {
+  checkmate::assert_class(mae, "MultiAssayExperiment")
+  checkmate::assert_choice(layout, c("matrix", "cotreatment", "codilution"))
+
+  combo <- gDRutils::get_supported_experiments("combo")
+  if (!combo %in% names(mae)) {
+    return(FALSE)
+  }
+  averaged <- gDRutils::convert_se_assay_to_dt(mae[[combo]], "Averaged")
+  NROW(averaged) > 0 && layout %in% gDRutils::get_combo_layout(averaged)$combo_layout
 }
 
 #' Get next version directory

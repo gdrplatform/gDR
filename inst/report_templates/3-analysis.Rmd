@@ -429,6 +429,15 @@ response_metrics_combo_capped <-
                        col = "xc50",
                        capping_fold = 5)
 
+# layout of each drug pair and cell line: matrix, cotreatment or codilution
+combo_layout <- get_combo_layout(response_data_combo)
+combo_layout_pairs <- combo_layout[, .(Layout = paste(sort(unique(combo_layout)), collapse = " / "),
+                                       `Concentrations of drug 1` = max(n_conc_1),
+                                       `Concentrations of drug 2` = max(n_conc_2),
+                                       `Dose ratios` = max(n_ratios),
+                                       `Cell lines` = uniqueN(CellLineName)),
+                                   by = .(`Drug 1` = DrugName, `Drug 2` = DrugName_2)]
+
 ```
 
 {{/has_combo}}
@@ -1889,6 +1898,328 @@ invisible(loop(seq_along(ls_plt_GR$bliss_excess), function(x) {
 {{/show_combo_isoref}}
 {{/plot_iso}}
 {{/PRISM_excluded}}
+
+{{#show_combo_layouts}}
+## Combination Data - Layouts
+
+The drug pairs of the combination experiment follow one of three layouts, told apart by the concentrations of the wells that have both drugs: **co-dilution** when the wells lie on one or two dose ratios, **co-treatment** when one drug is held at up to three fixed concentrations while the other is diluted, and **matrix** when both drugs are diluted. The co-dilution and co-treatment sections show only the pairs of their layout; isobolograms and CIScore need a matrix.
+
+```{r combo_layouts_tab, echo=FALSE}
+generate_datatable(combo_layout_pairs)
+
+```
+
+{{/show_combo_layouts}}
+
+{{#has_codilution}}
+{{#show_combo_codilution}}
+## Co-dilution Data {.tabset .tabset-fade .tabset-pills}
+
+Co-dilution data give two drugs together at a fixed dose ratio, so each well lies on a diagonal of the drug 1 x drug 2 grid. gDR fits one curve per drug pair, ratio and cell line along the total concentration (drug 1 + drug 2). Each pair is named with its ratio, for example "drug A + drug B (1:1)".
+
+```{r codilution_prepare, warning=FALSE}
+codil_not_fitted <- c("DRCTooFewPointsToFit", "DRCInvalidFitResult")
+codil_pairs <- unique(combo_layout[combo_layout == "codilution", .(DrugName, DrugName_2)])
+codil_metrics <- response_metrics_combo[codil_pairs, on = c("DrugName", "DrugName_2"), nomatch = NULL]
+codil_data <- response_data_combo[codil_pairs, on = c("DrugName", "DrugName_2"), nomatch = NULL]
+codil_fits <- codil_metrics[dilution_drug == "codilution"]
+codil_series <- unique(codil_fits[, .(DrugName, DrugName_2, ratio)])
+setorder(codil_series, DrugName, DrugName_2, ratio)
+codil_scores <- NULL
+if (!is.null(response_metrics_scores)) {
+  codil_scores <- response_metrics_scores[codil_pairs, on = c("DrugName", "DrugName_2"), nomatch = NULL]
+  codil_scores <- codil_scores[is.finite(hsa_score) | is.finite(bliss_score)]
+}
+
+# up to six cell lines that span the response to a series: the most, middle and least sensitive by xc50
+pick_codil_cell_lines <- function(fits, n = 6) {
+  fits <- fits[!fit_type %in% codil_not_fitted & is.finite(xc50)][order(xc50)]
+  cell_lines <- unique(fits$CellLineName)
+  if (length(cell_lines) > n) {
+    cell_lines <- cell_lines[unique(round(seq(1, length(cell_lines), length.out = n)))]
+  }
+  cell_lines
+}
+
+```
+
+### Overview
+
+One row per drug pair and ratio (RV). The synergy scores need both drugs alone on the same cell line.
+
+```{r codilution_overview_tab, echo=FALSE}
+codil_arms <- codil_metrics[normalization_type == "RV" & dilution_drug %in% c("drug_1", "drug_2") &
+                              cotrt_value == 0 & !fit_type %in% codil_not_fitted,
+                            .(drug_1_alone = any(dilution_drug == "drug_1"),
+                              drug_2_alone = any(dilution_drug == "drug_2")),
+                            by = .(DrugName, DrugName_2)]
+codil_overview <- codil_fits[normalization_type == "RV",
+                             .(cell_lines = uniqueN(CellLineName),
+                               fitted = sum(!fit_type %in% codil_not_fitted),
+                               median_xc50 = signif(median(xc50[is.finite(xc50)]), 2),
+                               median_aoc = round(median(x_AOC, na.rm = TRUE), 2)),
+                             by = .(DrugName, DrugName_2, ratio)]
+codil_overview <- merge(codil_overview, codil_arms, by = c("DrugName", "DrugName_2"), all.x = TRUE)
+codil_scored <- if (NROW(codil_scores)) {
+  codil_scores[normalization_type == "RV", .(scored = uniqueN(CellLineName)), by = .(DrugName, DrugName_2)]
+} else {
+  data.table(DrugName = character(0), DrugName_2 = character(0), scored = integer(0))
+}
+codil_overview <- merge(codil_overview, codil_scored, by = c("DrugName", "DrugName_2"), all.x = TRUE)
+codil_overview[is.na(drug_1_alone), drug_1_alone := FALSE]
+codil_overview[is.na(drug_2_alone), drug_2_alone := FALSE]
+codil_overview[is.na(scored), scored := 0L]
+setnames(codil_overview,
+         c("DrugName", "DrugName_2", "ratio", "cell_lines", "fitted", "median_xc50", "median_aoc",
+           "drug_1_alone", "drug_2_alone", "scored"),
+         c("Drug 1", "Drug 2", "Ratio", "Cell lines", "Curves fitted", "Median xc50 (uM)", "Median AOC",
+           "Drug 1 alone", "Drug 2 alone", "Cell lines with synergy scores"))
+generate_datatable(codil_overview)
+
+```
+
+### Dose-response Curves {.tabset .tabset-fade .tabset-pills}
+
+For each pair: up to six cell lines that span its response (the most sensitive, the middle and the least sensitive by xc50). Each panel shows drug 1 alone and drug 2 alone against their own concentration, and the pair against the total concentration. A pair curve to the left of both single-drug curves reaches the same effect at a lower total dose.
+
+```{r codilution_curves_viz, warning=FALSE, fig.show="hide"}
+codil_curves <- function(norm) {
+  plts <- lapply(seq_len(NROW(codil_series)), function(k) {
+    s <- codil_series[k]
+    cls <- pick_codil_cell_lines(codil_fits[normalization_type == norm & DrugName == s$DrugName &
+                                              DrugName_2 == s$DrugName_2 & ratio == s$ratio])
+    if (!length(cls)) {
+      return(NULL)
+    }
+    suppressWarnings(plot_dose_response_combo_series(codil_metrics, codil_data,
+                                                     drug1_name = s$DrugName,
+                                                     drug2_name = s$DrugName_2,
+                                                     cellline_name_vec = cls,
+                                                     layout = "codilution",
+                                                     ratio = s$ratio,
+                                                     normalization_type = norm))
+  })
+  names(plts) <- vapply(seq_len(NROW(codil_series)), function(k) {
+    escape_special_characters(sprintf("%s + %s (1:%s)", codil_series$DrugName[k], codil_series$DrugName_2[k],
+                                      codil_series$ratio[k]))
+  }, character(1))
+  plts[!vapply(plts, is.null, logical(1))]
+}
+ls_codil_curv_RV <- codil_curves("RV")
+{{#plot_GR}}
+ls_codil_curv_GR <- codil_curves("GR")
+{{/plot_GR}}
+
+```
+
+::: {.fullwidth}
+
+#### Relative Viability {.tabset .tabset-dropdown}
+
+```{r codilution_curves_tab_RV, warning=FALSE, echo=FALSE}
+ls_link_RV <- prep_filename_path(plt_list = ls_codil_curv_RV,
+                                 prefix = "codil_curv_RV__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_RV <- prep_plot_chunk(plt_list = ls_codil_curv_RV,
+                           link_list = ls_link_RV,
+                           chunk_name = "codil_curv_tab_RV",
+                           header_level = 5)
+ls_path_RV <- prep_filename_path(plt_list = ls_codil_curv_RV,
+                                 prefix = "codil_curv_RV__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_codil_curv_RV), function(x) {
+  save_plot(plt = ls_codil_curv_RV[[x]],
+            path = ls_path_RV[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_RV))`
+:::
+
+{{#plot_GR}}
+::: {.fullwidth}
+
+#### GR Value {.tabset .tabset-dropdown}
+
+```{r codilution_curves_tab_GR, warning=FALSE, echo=FALSE}
+ls_link_GR <- prep_filename_path(plt_list = ls_codil_curv_GR,
+                                 prefix = "codil_curv_GR__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_GR <- prep_plot_chunk(plt_list = ls_codil_curv_GR,
+                           link_list = ls_link_GR,
+                           chunk_name = "codil_curv_tab_GR",
+                           header_level = 5)
+ls_path_GR <- prep_filename_path(plt_list = ls_codil_curv_GR,
+                                 prefix = "codil_curv_GR__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_codil_curv_GR), function(x) {
+  save_plot(plt = ls_codil_curv_GR[[x]],
+            path = ls_path_GR[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_GR))`
+:::
+{{/plot_GR}}
+
+### Fitted Metrics {.tabset .tabset-fade .tabset-pills}
+
+The co-dilution fits of all cell lines and pairs, one row per pair and ratio ("drug 1 x drug 2__ratio"). xc50 is the total concentration that gives half of the maximal effect, on a log10 scale; AOC is the area over the curve.
+
+```{r codilution_metrics_viz, warning=FALSE, fig.show="hide"}
+codil_heatmaps <- function(norm) {
+  hms <- lapply(c("xc50", "x_AOC"), function(metric) {
+    pheatmap_with_anno_cd(codil_fits, normalization_type = norm, metric = metric, series_col = "ratio",
+                          hm_title = sprintf("Co-dilution %s (%s)", if (metric == "xc50") "xc50" else "AOC", norm))
+  })
+  names(hms) <- c("xc50", "AOC")
+  lapply(hms, "[[", "heatmap")
+}
+ls_codil_hm_RV <- codil_heatmaps("RV")
+{{#plot_GR}}
+ls_codil_hm_GR <- codil_heatmaps("GR")
+{{/plot_GR}}
+
+```
+
+#### Relative Viability {.tabset}
+
+```{r codilution_metrics_tab_RV, warning=FALSE, echo=FALSE}
+ls_link_RV <- prep_filename_path(plt_list = ls_codil_hm_RV,
+                                 prefix = "codil_hm_RV__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_RV <- prep_plot_chunk(plt_list = ls_codil_hm_RV,
+                           link_list = ls_link_RV,
+                           chunk_name = "codil_hm_tab_RV",
+                           header_level = 5)
+ls_path_RV <- prep_filename_path(plt_list = ls_codil_hm_RV,
+                                 prefix = "codil_hm_RV__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_codil_hm_RV), function(x) {
+  save_plot(plt = ls_codil_hm_RV[[x]],
+            path = ls_path_RV[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_RV))`
+
+{{#plot_GR}}
+#### GR Value {.tabset}
+
+```{r codilution_metrics_tab_GR, warning=FALSE, echo=FALSE}
+ls_link_GR <- prep_filename_path(plt_list = ls_codil_hm_GR,
+                                 prefix = "codil_hm_GR__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_GR <- prep_plot_chunk(plt_list = ls_codil_hm_GR,
+                           link_list = ls_link_GR,
+                           chunk_name = "codil_hm_tab_GR",
+                           header_level = 5)
+ls_path_GR <- prep_filename_path(plt_list = ls_codil_hm_GR,
+                                 prefix = "codil_hm_GR__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_codil_hm_GR), function(x) {
+  save_plot(plt = ls_codil_hm_GR[[x]],
+            path = ls_path_GR[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_GR))`
+{{/plot_GR}}
+
+### Synergy along the Diagonal {.tabset .tabset-fade .tabset-pills}
+
+HSA and Bliss scores compare the pair with the effect expected from each drug alone, so they exist only where both drugs alone were measured on the same cell line. For co-dilution data they come from the diagonal alone.
+
+```{r codilution_synergy_viz, warning=FALSE, fig.show="hide"}
+codil_synergy <- function(norm) {
+  if (!NROW(codil_scores) || !NROW(codil_scores[normalization_type == norm])) {
+    return(list())
+  }
+  hms <- lapply(c({{{combo_score_metrics}}}), function(metric) {
+    pheatmap_with_anno_combo(dt_scores = codil_scores, normalization_type = norm, metric = metric,
+                             hm_title = get_hm_title(normalization_type = norm, metric = metric))$heatmap
+  })
+  names(hms) <- c({{{combo_score_metrics}}})
+  hms
+}
+ls_codil_syn_RV <- codil_synergy("RV")
+{{#plot_GR}}
+ls_codil_syn_GR <- codil_synergy("GR")
+{{/plot_GR}}
+
+```
+
+```{r codilution_synergy_note, echo=FALSE, results="asis"}
+if (!length(ls_codil_syn_RV)) {
+  cat("No co-dilution pair has both drugs measured alone on the same cell line, so there are no synergy scores.\n")
+}
+
+```
+
+#### Relative Viability {.tabset}
+
+```{r codilution_synergy_tab_RV, warning=FALSE, echo=FALSE}
+ls_link_RV <- prep_filename_path(plt_list = ls_codil_syn_RV,
+                                 prefix = "codil_syn_RV__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_RV <- prep_plot_chunk(plt_list = ls_codil_syn_RV,
+                           link_list = ls_link_RV,
+                           chunk_name = "codil_syn_tab_RV",
+                           header_level = 5)
+ls_path_RV <- prep_filename_path(plt_list = ls_codil_syn_RV,
+                                 prefix = "codil_syn_RV__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_codil_syn_RV), function(x) {
+  save_plot(plt = ls_codil_syn_RV[[x]],
+            path = ls_path_RV[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_RV))`
+
+{{#plot_GR}}
+#### GR Value {.tabset}
+
+```{r codilution_synergy_tab_GR, warning=FALSE, echo=FALSE}
+ls_link_GR <- prep_filename_path(plt_list = ls_codil_syn_GR,
+                                 prefix = "codil_syn_GR__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_GR <- prep_plot_chunk(plt_list = ls_codil_syn_GR,
+                           link_list = ls_link_GR,
+                           chunk_name = "codil_syn_tab_GR",
+                           header_level = 5)
+ls_path_GR <- prep_filename_path(plt_list = ls_codil_syn_GR,
+                                 prefix = "codil_syn_GR__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_codil_syn_GR), function(x) {
+  save_plot(plt = ls_codil_syn_GR[[x]],
+            path = ls_path_GR[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_GR))`
+{{/plot_GR}}
+
+{{/show_combo_codilution}}
+{{/has_codilution}}
 
 {{#show_combo_fitted_metrics}}
 ## Data Analysis of Fitted Metrics - Combination Data
