@@ -1597,8 +1597,8 @@ has_fit_source <- function(mae, fit_source) {
 #' @param output_dir Character string for the output directory.
 #' @param steps A numeric vector of pipeline steps to run.
 #'
-#' @return A list of dynamic parameters (`has_combo`, `has_codilution`, `plot_iso`, `plot_GR_values`,
-#'   `has_prism_fits`).
+#' @return A list of dynamic parameters (`has_combo`, `has_codilution`, `has_cotreatment`, `plot_iso`,
+#'   `plot_GR_values`, `has_prism_fits`).
 #' @keywords internal
 prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
   checkmate::assert_string(data_type)
@@ -1619,7 +1619,7 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
     params$plot_GR_values <-
       any(!is.na(norm_data[norm_data$normalization_type == "GR", "x"]))
     params$has_prism_fits <- has_fit_source(mae, "PRISM")
-    params$has_codilution <- has_combo_layout(mae, "codilution")
+    params[c("has_codilution", "has_cotreatment")] <- combo_layout_flags(mae)
   } else if (file.exists(input_dt_path)) {
     raw_data <- qs2::qs_read(input_dt_path)
     ids <- gDRutils::get_env_identifiers()
@@ -1638,7 +1638,7 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
       params$has_prism_fits <- has_fit_source(final_mae, "PRISM")
     }
     if (is.null(params$has_codilution)) {
-      params$has_codilution <- has_combo_layout(final_mae, "codilution")
+      params[c("has_codilution", "has_cotreatment")] <- combo_layout_flags(final_mae)
     }
     if (gDRutils::get_supported_experiments("combo") %in% names(final_mae)) {
       combo_se <-
@@ -1652,25 +1652,49 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
   return(params)
 }
 
-#' Whether the combination experiment has drug pairs of a layout
+#' Layouts of the drug pairs of the combination experiment
 #'
 #' @param mae A MultiAssayExperiment object.
-#' @param layout Character string, a layout of \code{gDRutils::get_combo_layout()}: \code{"matrix"},
-#'   \code{"cotreatment"} or \code{"codilution"}.
 #'
-#' @return Logical, \code{TRUE} when at least one drug pair and cell line of the combination
-#'   experiment has the layout.
+#' @return Character vector with the layouts of \code{gDRutils::get_combo_layout()} that the
+#'   drug pairs of the combination experiment have; empty without a combination experiment.
 #' @keywords internal
-has_combo_layout <- function(mae, layout) {
+get_mae_combo_layouts <- function(mae) {
   checkmate::assert_class(mae, "MultiAssayExperiment")
-  checkmate::assert_choice(layout, c("matrix", "cotreatment", "codilution"))
 
   combo <- gDRutils::get_supported_experiments("combo")
   if (!combo %in% names(mae)) {
-    return(FALSE)
+    return(character(0))
   }
   averaged <- gDRutils::convert_se_assay_to_dt(mae[[combo]], "Averaged")
-  NROW(averaged) > 0 && layout %in% gDRutils::get_combo_layout(averaged)$combo_layout
+  if (!NROW(averaged)) {
+    return(character(0))
+  }
+  unique(gDRutils::get_combo_layout(averaged)$combo_layout)
+}
+
+#' Flags of the co-dilution and co-treatment sections of the analysis report
+#'
+#' The layouts are computed once for both flags. The sections draw their curves with
+#' \code{gDRplots::plot_dose_response_combo_series()}, so with gDRplots older than 1.1.5 they are
+#' left out, with a message.
+#'
+#' @param mae A MultiAssayExperiment object.
+#'
+#' @return Named list with the logical flags \code{has_codilution} and \code{has_cotreatment}.
+#' @keywords internal
+combo_layout_flags <- function(mae) {
+  layouts <- get_mae_combo_layouts(mae)
+  flags <- list(has_codilution = "codilution" %in% layouts, has_cotreatment = "cotreatment" %in% layouts)
+  if (any(unlist(flags))) {
+    plots_ok <- requireNamespace("gDRplots", quietly = TRUE) && utils::packageVersion("gDRplots") >= "1.1.5"
+    if (!plots_ok) {
+      message("The co-dilution and co-treatment sections of the report need gDRplots >= 1.1.5 ",
+              "and are left out.")
+      flags[] <- FALSE
+    }
+  }
+  flags
 }
 
 #' Get next version directory

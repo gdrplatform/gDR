@@ -1238,16 +1238,22 @@ test_that("prepare_dynamic_render_params reads an MAE input with the publication
   }
 })
 
-test_that("has_combo_layout tells the drug pair layouts of the combination experiment", {
+test_that("get_mae_combo_layouts and combo_layout_flags tell the drug pair layouts", {
   matrix_mae <- gDRutils::get_synthetic_data("finalMAE_combo_matrix_small")
-  expect_true(gDR:::has_combo_layout(matrix_mae, "matrix"))
-  expect_false(gDR:::has_combo_layout(matrix_mae, "codilution"))
+  expect_identical(gDR:::get_mae_combo_layouts(matrix_mae), "matrix")
+  expect_identical(gDR:::get_mae_combo_layouts(gDRutils::get_synthetic_data("finalMAE_small")), character(0))
+  expect_identical(gDR:::combo_layout_flags(matrix_mae), list(has_codilution = FALSE, has_cotreatment = FALSE))
 
   # a co-dilution screen processed as combination
   cd_se <- gDRutils::get_synthetic_data("finalMAE_combo_codilution_small")[[gDRutils::get_supported_experiments("cd")]]
   cd_mae <- MultiAssayExperiment::MultiAssayExperiment(experiments = list(combination = cd_se))
-  expect_true(gDR:::has_combo_layout(cd_mae, "codilution"))
+  expect_identical(gDR:::combo_layout_flags(cd_mae), list(has_codilution = TRUE, has_cotreatment = FALSE))
+  ct_mae <- gDRutils::get_synthetic_data("finalMAE_combo_2dose_nonoise")
+  expect_identical(gDR:::combo_layout_flags(ct_mae), list(has_codilution = FALSE, has_cotreatment = TRUE))
 
-  expect_false(gDR:::has_combo_layout(gDRutils::get_synthetic_data("finalMAE_small"), "codilution"))
-  expect_error(gDR:::has_combo_layout(matrix_mae, "triple"), "layout")
+  # with gDRplots older than 1.1.5 the sections are left out
+  flags_fn <- gDR:::combo_layout_flags
+  mockery::stub(flags_fn, "utils::packageVersion", function(...) package_version("1.1.4"))
+  expect_message(flags <- flags_fn(ct_mae), "need gDRplots >= 1.1.5")
+  expect_identical(flags, list(has_codilution = FALSE, has_cotreatment = FALSE))
 })

@@ -1931,9 +1931,15 @@ if (!is.null(response_metrics_scores)) {
   codil_scores <- codil_scores[is.finite(hsa_score) | is.finite(bliss_score)]
 }
 
-# up to six cell lines that span the response to a series: the most, middle and least sensitive by xc50
+# up to six cell lines that span the response to a series: the most, middle and least sensitive by xc50,
+# or by AOC when no curve of the series reaches its xc50, so that inactive pairs keep their curves
 pick_codil_cell_lines <- function(fits, n = 6) {
-  fits <- fits[!fit_type %in% codil_not_fitted & is.finite(xc50)][order(xc50)]
+  fits <- fits[!fit_type %in% codil_not_fitted]
+  if (any(is.finite(fits$xc50))) {
+    fits <- fits[is.finite(xc50)][order(xc50)]
+  } else {
+    fits <- fits[is.finite(x_AOC)][order(-x_AOC)]
+  }
   cell_lines <- unique(fits$CellLineName)
   if (length(cell_lines) > n) {
     cell_lines <- cell_lines[unique(round(seq(1, length(cell_lines), length.out = n)))]
@@ -1980,7 +1986,7 @@ generate_datatable(codil_overview)
 
 ### Dose-response Curves {.tabset .tabset-fade .tabset-pills}
 
-For each pair: up to six cell lines that span its response (the most sensitive, the middle and the least sensitive by xc50). Each panel shows drug 1 alone and drug 2 alone against their own concentration, and the pair against the total concentration. A pair curve to the left of both single-drug curves reaches the same effect at a lower total dose.
+For each pair: up to six cell lines that span its response (the most sensitive, the middle and the least sensitive by xc50, or by AOC when no curve of the pair reaches its xc50). Each panel shows drug 1 alone and drug 2 alone against their own concentration, and the pair against the total concentration. A pair curve to the left of both single-drug curves reaches the same effect at a lower total dose.
 
 ```{r codilution_curves_viz, warning=FALSE, fig.show="hide"}
 codil_curves <- function(norm) {
