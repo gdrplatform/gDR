@@ -1687,7 +1687,9 @@ combo_layout_flags <- function(mae) {
   layouts <- get_mae_combo_layouts(mae)
   flags <- list(has_codilution = "codilution" %in% layouts, has_cotreatment = "cotreatment" %in% layouts)
   if (any(unlist(flags))) {
-    plots_ok <- requireNamespace("gDRplots", quietly = TRUE) && utils::packageVersion("gDRplots") >= "1.1.5"
+    # gDRplots is not a declared dependency (the report templates load it), so only its version is read
+    plots_version <- tryCatch(utils::packageVersion("gDRplots"), error = function(e) NULL)
+    plots_ok <- !is.null(plots_version) && plots_version >= "1.1.5"
     if (!plots_ok) {
       message("The co-dilution and co-treatment sections of the report need gDRplots >= 1.1.5 ",
               "and are left out.")

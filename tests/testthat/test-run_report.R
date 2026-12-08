@@ -1252,7 +1252,6 @@ test_that("get_mae_combo_layouts and combo_layout_flags tell the drug pair layou
 
   # with gDRplots 1.1.5 or later the flags follow the layouts, whatever gDRplots is installed
   flags_new <- gDR:::combo_layout_flags
-  mockery::stub(flags_new, "requireNamespace", function(...) TRUE)
   mockery::stub(flags_new, "utils::packageVersion", function(...) package_version("1.1.5"))
   expect_identical(flags_new(matrix_mae), list(has_codilution = FALSE, has_cotreatment = FALSE))
   expect_identical(flags_new(cd_mae), list(has_codilution = TRUE, has_cotreatment = FALSE))
@@ -1260,8 +1259,12 @@ test_that("get_mae_combo_layouts and combo_layout_flags tell the drug pair layou
 
   # with an older gDRplots the sections are left out
   flags_old <- gDR:::combo_layout_flags
-  mockery::stub(flags_old, "requireNamespace", function(...) TRUE)
   mockery::stub(flags_old, "utils::packageVersion", function(...) package_version("1.1.4"))
   expect_message(flags <- flags_old(ct_mae), "need gDRplots >= 1.1.5")
+  expect_identical(flags, list(has_codilution = FALSE, has_cotreatment = FALSE))
+  # and without gDRplots
+  flags_none <- gDR:::combo_layout_flags
+  mockery::stub(flags_none, "utils::packageVersion", function(...) stop("there is no package called 'gDRplots'"))
+  expect_message(flags <- flags_none(cd_mae), "need gDRplots >= 1.1.5")
   expect_identical(flags, list(has_codilution = FALSE, has_cotreatment = FALSE))
 })
