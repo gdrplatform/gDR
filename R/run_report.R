@@ -912,8 +912,9 @@ write_report_step <- function(plan, i, output_dir, warned_shadowed = character(0
   render_params$raw_data <- format_vector_for_rmd(processed_args$raw_data)
   render_params$long_table <- format_vector_for_rmd(processed_args$long_table)
 
-  render_params$feature_sets <- paste0("'", processed_args$feature_sets, "'", collapse = ", ")
-  render_params$metadata_columns <- paste0("'", processed_args$metadata_columns, "'", collapse = ", ")
+  # Values the templates put into R code, as R literals (see literal_render_params())
+  literal_params <- literal_render_params(processed_args, output_dir)
+  render_params[names(literal_params)] <- literal_params
 
   # Add other dynamic and boolean parameters
   dynamic_params <- prepare_dynamic_render_params(data_type, plan$mae, output_dir, plan$steps)
@@ -1743,11 +1744,60 @@ create_symlink_to_current <- function(base_dir, latest_version, verbose_mode = F
 #' @keywords report
 #' @keywords internal
 format_vector_for_rmd <- function(vec, indent_spaces = 2) {
-  if (is.null(vec)) {
-    return("NULL")
+  .r_string_literal(vec, sep = paste0(",\n", strrep(" ", indent_spaces)))
+}
+
+#' Quote values as R string literals
+#'
+#' Turns a character vector into R code that evaluates to the same strings, for a template to
+#' paste into an R chunk. Quotes, backslashes and newlines are escaped by \code{encodeString()},
+#' so a value cannot close its string and run as code or break the chunk.
+#'
+#' @param x character vector, or \code{NULL}
+#' @param quote quote character; \code{"'"} gives literals that also survive the double whisker
+#'   tag, which HTML-escapes double quotes
+#' @param sep separator between the literals of a vector, to be wrapped in \code{c()}
+#'
+#' @return a single string: the comma-separated literals, or \code{"NULL"} for \code{NULL}
+#' @keywords internal
+.r_string_literal <- function(x, quote = "\"", sep = ", ") {
+  if (is.null(x)) {
+    "NULL"
+  } else {
+    paste(encodeString(as.character(x), quote = quote), collapse = sep)
   }
-  indentation <- strrep(" ", indent_spaces)
-  paste0('"', vec, '"', collapse = paste0(",\n", indentation))
+}
+
+#' Template parameters that are pasted into R code
+#'
+#' Caller-supplied paths and names reach the templates as R literals, used with the triple whisker
+#' tag (\code{wd <- \{\{\{output_dir_literal\}\}\}}). A path pasted between quotes
+#' (\code{"\{\{output_dir\}\}"}) breaks on a backslash, and the double tag also HTML-escapes
+#' characters such as \code{&}, which changes the path. The plain \code{output_dir},
+#' \code{meta_data_path} and so on stay available for templates that show them as text.
+#'
+#' @param args list of the processed \code{run_report()} arguments
+#' @param output_dir string with the versioned run directory
+#'
+#' @return named list of single strings holding R code
+#' @keywords internal
+literal_render_params <- function(args, output_dir) {
+  checkmate::assert_list(args)
+  checkmate::assert_string(output_dir)
+  config_path <- args$configuration_file_path
+  if (is.null(config_path)) {
+    config_path <- ""
+  }
+  list(
+    output_dir_literal = .r_string_literal(output_dir),
+    meta_data_path_literal = .r_string_literal(args$meta_data_path),
+    feat_data_path_literal = .r_string_literal(args$feat_data_path),
+    # the Incucyte templates test for no configuration with nzchar()
+    configuration_file_path_literal = .r_string_literal(config_path),
+    # single quotes keep templates written as c({{feature_sets}}) working
+    feature_sets = .r_string_literal(args$feature_sets, quote = "'"),
+    metadata_columns = .r_string_literal(args$metadata_columns, quote = "'")
+  )
 }
 
 

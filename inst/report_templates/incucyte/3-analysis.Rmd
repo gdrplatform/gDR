@@ -246,8 +246,8 @@ All parameters for this analysis report are controlled by the YAML configuration
 This file defines the time periods, normalization strategy, and plots to be generated. Below is a description of each key parameter, using the file from this run as an example.
 
 ```{r read_config}
-wd <- "{{output_dir}}"
-config_arg <- "{{{configuration_file_path}}}"
+wd <- {{{output_dir_literal}}}
+config_arg <- {{{configuration_file_path_literal}}}
 config_path <- resolve_incucyte_config_path(config_arg, wd)
 config <- read_yaml(config_path)
 

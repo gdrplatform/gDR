@@ -230,7 +230,7 @@ library(gDRplots)
 
 ```{r get_wd}
 # get working directory path
-wd <- "{{output_dir}}"
+wd <- {{{output_dir_literal}}}
 
 
 ```
@@ -355,7 +355,7 @@ plate_vis <- plot_plate_stack_info(data_imported)
 ls_plate_link <- lapply(names(plate_vis), function(barcode_name) {
   file.path(".",
             "plots",
-            paste0("plate_stack_", barcode_name, ".png"))
+            paste0("plate_stack_", escape_special_characters(barcode_name), ".png"))
 })
 names(ls_plate_link) <- names(plate_vis)
 
@@ -369,7 +369,7 @@ invisible(loop(seq_along(plate_vis), function(i) {
   plot_object <- plate_vis[[i]]
 
   save_plot(plt = plot_object,
-            path = file.path(wd, "plots", paste0("plate_stack_", barcode_name)),
+            path = file.path(wd, "plots", paste0("plate_stack_", escape_special_characters(barcode_name))),
             format = "png")
 }))
 

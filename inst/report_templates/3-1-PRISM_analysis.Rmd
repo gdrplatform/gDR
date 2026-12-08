@@ -251,7 +251,7 @@ These files provide a convenient summary of only the most statistically signific
 This section loads the final `MultiAssayExperiment` (MAE) object, which contains all the processed data and results from the previous step.
 
 ```{r load_mae}
-wd <- "{{output_dir}}"
+wd <- {{{output_dir_literal}}}
 mae <- qs_read(file.path(wd, "gDR_data", "{{analysis_mae_file}}"))
 
 
@@ -345,7 +345,7 @@ These plots (usually 4) show the raw data for the top 4 most significant hits fr
 
 ```{r depmap}
 # omics feature set to be correlated
-feature_sets <- c({{feature_sets}})
+feature_sets <- c({{{feature_sets}}})
 if (all(nchar(feature_sets) == 0)) {
   feature_sets <- info_feature_sets <- NULL
 } else {
@@ -354,7 +354,7 @@ if (all(nchar(feature_sets) == 0)) {
             paste(feature_sets, collapse = ", "))
 }
 
-metadata_columns <- c({{metadata_columns}})
+metadata_columns <- c({{{metadata_columns}}})
 if (all(nchar(metadata_columns) == 0)) {
   metadata_columns <- info_metadata_columns <- NULL
 } else {
@@ -379,8 +379,8 @@ obj_plot <- create_PRISM_plot_list_sa(drug_name_vec = drug_name_vec,
                                       dt_average = response_data_sa,
                                       normalization_type_vec = normalization_type_vec,
                                       metric = c("x_mean", "xc50", "x_max"),
-                                      meta_data_path = "{{meta_data_path}}",
-                                      feat_data_path = "{{feat_data_path}}",
+                                      meta_data_path = {{{meta_data_path_literal}}},
+                                      feat_data_path = {{{feat_data_path_literal}}},
                                       feature_sets = feature_sets,
                                       metadata_columns = metadata_columns,
                                       with_decoding = {{with_decoding}})
@@ -635,8 +635,8 @@ obj_plot <- create_PRISM_plot_list_combo(drug1_name_vec = drug_name_vec,
                                          normalization_type_vec = normalization_type_vec,
                                          metric =  c("x_mean", "xc50", "x_max"),
                                          metric_scores = c("hsa_score", "bliss_score"),
-                                         meta_data_path = "{{meta_data_path}}",
-                                         feat_data_path = "{{feat_data_path}}",
+                                         meta_data_path = {{{meta_data_path_literal}}},
+                                         feat_data_path = {{{feat_data_path_literal}}},
                                          feature_sets = feature_sets,
                                          metadata_columns = metadata_columns,
                                          with_decoding = {{with_decoding}})
