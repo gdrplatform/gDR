@@ -1933,10 +1933,19 @@ if (!is.null(response_metrics_scores)) {
   cotrt_scores <- cotrt_scores[is.finite(hsa_score) | is.finite(bliss_score)]
 }
 
-# up to six cell lines that span the response at the highest fixed concentration, by the change of AOC
-pick_cotrt_cell_lines <- function(shift, n = 6) {
-  shift <- shift[cotrt_value == max(cotrt_value) & is.finite(delta_aoc)][order(-delta_aoc)]
-  cell_lines <- unique(shift$CellLineName)
+# up to six cell lines that span the response at the highest fixed concentration, by the change of AOC,
+# or by the AOC itself when the diluted drug alone was not measured
+pick_cotrt_cell_lines <- function(shift, fits, n = 6) {
+  ranked <- shift[is.finite(delta_aoc)]
+  if (NROW(ranked)) {
+    ranked <- ranked[cotrt_value == max(cotrt_value)][order(-delta_aoc)]
+  } else {
+    ranked <- fits[cotrt_value > 0 & is.finite(x_AOC)]
+    if (NROW(ranked)) {
+      ranked <- ranked[cotrt_value == max(cotrt_value)][order(-x_AOC)]
+    }
+  }
+  cell_lines <- unique(ranked$CellLineName)
   if (length(cell_lines) > n) {
     cell_lines <- cell_lines[unique(round(seq(1, length(cell_lines), length.out = n)))]
   }
@@ -1983,14 +1992,16 @@ generate_datatable(cotrt_overview, col_to_round = c("Median change of AOC", "Med
 
 ### Dose-response Curves {.tabset .tabset-fade .tabset-pills}
 
-For each pair: up to six cell lines that span its response at the highest fixed concentration (the most shifted, the middle and the least shifted by AOC). Each panel shows the diluted drug alone and with the fixed drug at each concentration.
+For each pair: up to six cell lines that span its response at the highest fixed concentration (the most shifted, the middle and the least shifted by AOC; by the AOC itself when the diluted drug alone was not measured). Each panel shows the diluted drug alone and with the fixed drug at each concentration.
 
 ```{r cotreatment_curves_viz, warning=FALSE, fig.show="hide"}
 cotrt_curves <- function(norm) {
   plts <- lapply(seq_len(NROW(cotrt_pairs)), function(k) {
     p <- cotrt_pairs[k]
     cls <- pick_cotrt_cell_lines(cotrt_shift[normalization_type == norm & DrugName == p$DrugName &
-                                               DrugName_2 == p$DrugName_2])
+                                               DrugName_2 == p$DrugName_2],
+                                 cotrt_fits[normalization_type == norm & DrugName == p$DrugName &
+                                              DrugName_2 == p$DrugName_2])
     if (!length(cls)) {
       return(NULL)
     }
