@@ -1,3 +1,6 @@
+## gDR 1.13.8 - 2026-12-07
+* add the drug pair layouts and the co-dilution sections to the analysis report
+
 ## gDR 1.13.7 - 2026-12-03
 * fix `run_report()` importing an Incucyte draft run, which has no configuration file yet, with the EnVision reader
 * fix `run_report()` with a relative `output_dir`, which the templates could not find
