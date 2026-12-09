@@ -1237,3 +1237,37 @@ test_that("prepare_dynamic_render_params reads an MAE input with the publication
     expect_true(is.logical(params$plot_GR_values) && length(params$plot_GR_values) == 1, info = toString(steps))
   }
 })
+
+test_that("get_mae_combo_layouts and combo_layout_flags tell the drug pair layouts", {
+  matrix_mae <- gDRutils::get_synthetic_data("finalMAE_combo_matrix_small")
+  # a co-dilution screen processed as combination; gDRtestData before 1.13.5 stores it as a co-dilution experiment
+  cd_data <- gDRutils::get_synthetic_data("finalMAE_combo_codilution_small")
+  cd_exp <- intersect(c(gDRutils::get_supported_experiments("combo"), gDRutils::get_supported_experiments("cd")),
+                      names(cd_data))[1]
+  cd_se <- cd_data[[cd_exp]]
+  cd_mae <- MultiAssayExperiment::MultiAssayExperiment(experiments = list(combination = cd_se))
+  ct_mae <- gDRutils::get_synthetic_data("finalMAE_combo_2dose_nonoise")
+
+  expect_identical(gDR:::get_mae_combo_layouts(matrix_mae), "matrix")
+  expect_identical(gDR:::get_mae_combo_layouts(cd_mae), "codilution")
+  expect_identical(gDR:::get_mae_combo_layouts(ct_mae), "cotreatment")
+  expect_identical(gDR:::get_mae_combo_layouts(gDRutils::get_synthetic_data("finalMAE_small")), character(0))
+
+  # with gDRplots 1.1.5 or later the flags follow the layouts, whatever gDRplots is installed
+  flags_new <- gDR:::combo_layout_flags
+  mockery::stub(flags_new, "utils::packageVersion", function(...) package_version("1.1.5"))
+  expect_identical(flags_new(matrix_mae), list(has_codilution = FALSE, has_cotreatment = FALSE))
+  expect_identical(flags_new(cd_mae), list(has_codilution = TRUE, has_cotreatment = FALSE))
+  expect_identical(flags_new(ct_mae), list(has_codilution = FALSE, has_cotreatment = TRUE))
+
+  # with an older gDRplots the sections are left out
+  flags_old <- gDR:::combo_layout_flags
+  mockery::stub(flags_old, "utils::packageVersion", function(...) package_version("1.1.4"))
+  expect_message(flags <- flags_old(ct_mae), "need gDRplots >= 1.1.5")
+  expect_identical(flags, list(has_codilution = FALSE, has_cotreatment = FALSE))
+  # and without gDRplots
+  flags_none <- gDR:::combo_layout_flags
+  mockery::stub(flags_none, "utils::packageVersion", function(...) stop("there is no package called 'gDRplots'"))
+  expect_message(flags <- flags_none(cd_mae), "need gDRplots >= 1.1.5")
+  expect_identical(flags, list(has_codilution = FALSE, has_cotreatment = FALSE))
+})

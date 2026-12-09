@@ -163,7 +163,9 @@
 #'     \item \code{plots_to_generate}: sections of the report, from \code{"sa_drc_by_drug"},
 #'       \code{"sa_drc_by_cl"}, \code{"sa_heatmap"}, \code{"sa_boxplot_cl"},
 #'       \code{"sa_boxplot_drug"}, \code{"sa_boxplot_tissue"}, \code{"combo_drc"},
-#'       \code{"combo_metrics_panel"}, \code{"combo_isoref"}, \code{"combo_heatmap"},
+#'       \code{"combo_metrics_panel"}, \code{"combo_isoref"}, \code{"combo_layouts"},
+#'       \code{"combo_codilution"} (drawn only when the data have co-dilution pairs),
+#'       \code{"combo_cotreatment"} (drawn only when the data have co-treatment pairs), \code{"combo_heatmap"},
 #'       \code{"combo_boxplot_cl"}, \code{"combo_boxplot_drug"}, \code{"combo_boxplot_tissue"};
 #'     \item \code{table_format}: formats of the assay tables, \code{"xlsx"} (a workbook per
 #'       experiment type, the default) and \code{"csv"} (a file per experiment type and assay);
@@ -1597,8 +1599,8 @@ has_fit_source <- function(mae, fit_source) {
 #' @param output_dir Character string for the output directory.
 #' @param steps A numeric vector of pipeline steps to run.
 #'
-#' @return A list of dynamic parameters (`has_combo`, `plot_iso`, `plot_GR_values`,
-#'   `has_prism_fits`).
+#' @return A list of dynamic parameters (`has_combo`, `has_codilution`, `has_cotreatment`, `plot_iso`,
+#'   `plot_GR_values`, `has_prism_fits`).
 #' @keywords internal
 prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
   checkmate::assert_string(data_type)
@@ -1619,6 +1621,7 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
     params$plot_GR_values <-
       any(!is.na(norm_data[norm_data$normalization_type == "GR", "x"]))
     params$has_prism_fits <- has_fit_source(mae, "PRISM")
+    params[c("has_codilution", "has_cotreatment")] <- combo_layout_flags(mae)
   } else if (file.exists(input_dt_path)) {
     raw_data <- qs2::qs_read(input_dt_path)
     ids <- gDRutils::get_env_identifiers()
@@ -1636,6 +1639,9 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
     if (is.null(params$has_prism_fits)) {
       params$has_prism_fits <- has_fit_source(final_mae, "PRISM")
     }
+    if (is.null(params$has_codilution)) {
+      params[c("has_codilution", "has_cotreatment")] <- combo_layout_flags(final_mae)
+    }
     if (gDRutils::get_supported_experiments("combo") %in% names(final_mae)) {
       combo_se <-
         final_mae[[gDRutils::get_supported_experiments("combo")]]
@@ -1646,6 +1652,53 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
     }
   }
   return(params)
+}
+
+#' Layouts of the drug pairs of the combination experiment
+#'
+#' @param mae A MultiAssayExperiment object.
+#'
+#' @return Character vector with the layouts of \code{gDRutils::get_combo_layout()} that the
+#'   drug pairs of the combination experiment have; empty without a combination experiment.
+#' @keywords internal
+get_mae_combo_layouts <- function(mae) {
+  checkmate::assert_class(mae, "MultiAssayExperiment")
+
+  combo <- gDRutils::get_supported_experiments("combo")
+  if (!combo %in% names(mae)) {
+    return(character(0))
+  }
+  averaged <- gDRutils::convert_se_assay_to_dt(mae[[combo]], "Averaged")
+  if (!NROW(averaged)) {
+    return(character(0))
+  }
+  unique(gDRutils::get_combo_layout(averaged)$combo_layout)
+}
+
+#' Flags of the co-dilution and co-treatment sections of the analysis report
+#'
+#' The layouts are computed once for both flags. The sections draw their curves with
+#' \code{gDRplots::plot_dose_response_combo_series()}, so with gDRplots older than 1.1.5 they are
+#' left out, with a message.
+#'
+#' @param mae A MultiAssayExperiment object.
+#'
+#' @return Named list with the logical flags \code{has_codilution} and \code{has_cotreatment}.
+#' @keywords internal
+combo_layout_flags <- function(mae) {
+  layouts <- get_mae_combo_layouts(mae)
+  flags <- list(has_codilution = "codilution" %in% layouts, has_cotreatment = "cotreatment" %in% layouts)
+  if (any(unlist(flags))) {
+    # gDRplots is not a declared dependency (the report templates load it), so only its version is read
+    plots_version <- tryCatch(utils::packageVersion("gDRplots"), error = function(e) NULL)
+    plots_ok <- !is.null(plots_version) && plots_version >= "1.1.5"
+    if (!plots_ok) {
+      message("The co-dilution and co-treatment sections of the report need gDRplots >= 1.1.5 ",
+              "and are left out.")
+      flags[] <- FALSE
+    }
+  }
+  flags
 }
 
 #' Get next version directory
