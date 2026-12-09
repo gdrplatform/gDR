@@ -7,7 +7,8 @@
   combo_score_metrics = c("hsa_score", "bliss_score"),
   plots_to_generate = c(
     "sa_drc_by_drug", "sa_drc_by_cl", "sa_heatmap", "sa_boxplot_cl", "sa_boxplot_drug", "sa_boxplot_tissue",
-    "combo_drc", "combo_metrics_panel", "combo_isoref", "combo_layouts", "combo_codilution", "combo_heatmap",
+    "combo_drc", "combo_metrics_panel", "combo_isoref", "combo_layouts", "combo_codilution", "combo_cotreatment",
+    "combo_heatmap",
     "combo_boxplot_cl", "combo_boxplot_drug", "combo_boxplot_tissue"
   )
 )

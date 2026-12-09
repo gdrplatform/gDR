@@ -1,3 +1,6 @@
+## gDR 1.13.9 - 2026-12-09
+* add the co-treatment sections to the analysis report
+
 ## gDR 1.13.8 - 2026-12-07
 * add the drug pair layouts and the co-dilution sections to the analysis report
 

@@ -1240,8 +1240,11 @@ test_that("prepare_dynamic_render_params reads an MAE input with the publication
 
 test_that("get_mae_combo_layouts and combo_layout_flags tell the drug pair layouts", {
   matrix_mae <- gDRutils::get_synthetic_data("finalMAE_combo_matrix_small")
-  # a co-dilution screen processed as combination
-  cd_se <- gDRutils::get_synthetic_data("finalMAE_combo_codilution_small")[[gDRutils::get_supported_experiments("cd")]]
+  # a co-dilution screen processed as combination; gDRtestData before 1.13.5 stores it as a co-dilution experiment
+  cd_data <- gDRutils::get_synthetic_data("finalMAE_combo_codilution_small")
+  cd_exp <- intersect(c(gDRutils::get_supported_experiments("combo"), gDRutils::get_supported_experiments("cd")),
+                      names(cd_data))[1]
+  cd_se <- cd_data[[cd_exp]]
   cd_mae <- MultiAssayExperiment::MultiAssayExperiment(experiments = list(combination = cd_se))
   ct_mae <- gDRutils::get_synthetic_data("finalMAE_combo_2dose_nonoise")
 

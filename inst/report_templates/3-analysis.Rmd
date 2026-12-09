@@ -2227,6 +2227,357 @@ invisible(loop(seq_along(ls_codil_syn_GR), function(x) {
 {{/show_combo_codilution}}
 {{/has_codilution}}
 
+{{#has_cotreatment}}
+{{#show_combo_cotreatment}}
+## Co-treatment Data {.tabset .tabset-fade .tabset-pills}
+
+In a co-treatment one drug is diluted while the other is held at a few fixed concentrations. gDR fits one curve of the diluted drug for each fixed concentration and cell line, next to the curve of the diluted drug alone. A curve shifted to the left (a lower xc50), or a larger AOC, means that the fixed drug adds to the effect. A co-treatment curve starts at the effect of the fixed drug, so it often does not cross 0.5 and has no xc50; this section therefore ranks and compares the curves by AOC.
+
+```{r cotreatment_prepare, warning=FALSE}
+cotrt_not_fitted <- c("DRCTooFewPointsToFit", "DRCInvalidFitResult")
+# one row per co-treatment pair, with the drug held at fixed concentrations and the diluted one
+cotrt_pairs <- combo_layout[combo_layout == "cotreatment", .(fixed_drug = fixed_drug[1]), by = .(DrugName, DrugName_2)]
+cotrt_pairs[, diluted := ifelse(fixed_drug == "drug_2", "drug_1", "drug_2")]
+cotrt_metrics <- response_metrics_combo[cotrt_pairs, on = c("DrugName", "DrugName_2"), nomatch = NULL]
+cotrt_data <- response_data_combo[cotrt_pairs[, .(DrugName, DrugName_2)], on = c("DrugName", "DrugName_2"),
+                                  nomatch = NULL]
+# fits of the diluted drug at each fixed concentration of the other drug, 0 being the diluted drug alone
+cotrt_fits <- cotrt_metrics[dilution_drug == diluted & !is.na(cotrt_value)]
+
+# change of xc50 and AOC at each fixed concentration against the diluted drug alone, per cell line
+cotrt_alone <- cotrt_fits[cotrt_value == 0, .(CellLineName, DrugName, DrugName_2, normalization_type, fit_source,
+                                              xc50_alone = xc50, aoc_alone = x_AOC)]
+cotrt_shift <- merge(cotrt_fits[cotrt_value > 0], cotrt_alone,
+                     by = c("CellLineName", "DrugName", "DrugName_2", "normalization_type", "fit_source"))
+cotrt_shift[, delta_aoc := x_AOC - aoc_alone]
+cotrt_shift[, delta_log10_xc50 := ifelse(is.finite(xc50) & is.finite(xc50_alone) & xc50 > 0 & xc50_alone > 0,
+                                         log10(xc50) - log10(xc50_alone), NA_real_)]
+cotrt_shift[, series := sprintf("%s x %s (%s)", DrugName, DrugName_2, signif(cotrt_value, 3))]
+
+cotrt_scores <- NULL
+if (!is.null(response_metrics_scores)) {
+  cotrt_scores <- response_metrics_scores[cotrt_pairs[, .(DrugName, DrugName_2)], on = c("DrugName", "DrugName_2"),
+                                          nomatch = NULL]
+  cotrt_scores <- cotrt_scores[is.finite(hsa_score) | is.finite(bliss_score)]
+}
+
+# up to six cell lines that span the response at the highest fixed concentration, by the change of AOC,
+# or by the AOC itself when the diluted drug alone was not measured
+pick_cotrt_cell_lines <- function(shift, fits, n = 6) {
+  ranked <- shift[is.finite(delta_aoc)]
+  if (NROW(ranked)) {
+    ranked <- ranked[cotrt_value == max(cotrt_value)][order(-delta_aoc)]
+  } else {
+    ranked <- fits[cotrt_value > 0 & is.finite(x_AOC)]
+    if (NROW(ranked)) {
+      ranked <- ranked[cotrt_value == max(cotrt_value)][order(-x_AOC)]
+    }
+  }
+  cell_lines <- unique(ranked$CellLineName)
+  if (length(cell_lines) > n) {
+    cell_lines <- cell_lines[unique(round(seq(1, length(cell_lines), length.out = n)))]
+  }
+  cell_lines
+}
+
+```
+
+### Overview
+
+One row per co-treatment pair (RV). The changes are against the diluted drug alone, over all fixed concentrations. The synergy scores need the fixed drug measured alone on the same cell line.
+
+```{r cotreatment_overview_tab, echo=FALSE}
+cotrt_overview <- cotrt_fits[normalization_type == "RV",
+                             .(diluted_name = ifelse(diluted[1] == "drug_1", DrugName[1], DrugName_2[1]),
+                               fixed_name = ifelse(diluted[1] == "drug_1", DrugName_2[1], DrugName[1]),
+                               doses = paste(signif(sort(unique(cotrt_value[cotrt_value > 0])), 3), collapse = ", "),
+                               cell_lines = uniqueN(CellLineName),
+                               fitted = sum(!fit_type %in% cotrt_not_fitted),
+                               alone = any(cotrt_value == 0)),
+                             by = .(DrugName, DrugName_2)]
+cotrt_changes <- cotrt_shift[normalization_type == "RV",
+                             .(median_daoc = round(median(delta_aoc, na.rm = TRUE), 2),
+                               median_dxc50 = signif(median(delta_log10_xc50, na.rm = TRUE), 2)),
+                             by = .(DrugName, DrugName_2)]
+cotrt_overview <- merge(cotrt_overview, cotrt_changes, by = c("DrugName", "DrugName_2"), all.x = TRUE)
+cotrt_scored <- if (NROW(cotrt_scores)) {
+  cotrt_scores[normalization_type == "RV", .(scored = uniqueN(CellLineName)), by = .(DrugName, DrugName_2)]
+} else {
+  data.table(DrugName = character(0), DrugName_2 = character(0), scored = integer(0))
+}
+cotrt_overview <- merge(cotrt_overview, cotrt_scored, by = c("DrugName", "DrugName_2"), all.x = TRUE)
+cotrt_overview[is.na(scored), scored := 0L]
+cotrt_overview <- cotrt_overview[, .(`Diluted drug` = diluted_name, `Fixed drug` = fixed_name,
+                                     `Fixed concentrations (uM)` = doses, `Cell lines` = cell_lines,
+                                     `Curves fitted` = fitted, `Diluted drug alone` = alone,
+                                     `Median change of AOC` = median_daoc,
+                                     `Median change of log10 xc50` = median_dxc50,
+                                     `Cell lines with synergy scores` = scored)]
+generate_datatable(cotrt_overview, col_to_round = c("Median change of AOC", "Median change of log10 xc50"),
+                   digits = 2)
+
+```
+
+### Dose-response Curves {.tabset .tabset-fade .tabset-pills}
+
+For each pair: up to six cell lines that span its response at the highest fixed concentration (the most shifted, the middle and the least shifted by AOC; by the AOC itself when the diluted drug alone was not measured). Each panel shows the diluted drug alone and with the fixed drug at each concentration.
+
+```{r cotreatment_curves_viz, warning=FALSE, fig.show="hide"}
+cotrt_curves <- function(norm) {
+  plts <- lapply(seq_len(NROW(cotrt_pairs)), function(k) {
+    p <- cotrt_pairs[k]
+    cls <- pick_cotrt_cell_lines(cotrt_shift[normalization_type == norm & DrugName == p$DrugName &
+                                               DrugName_2 == p$DrugName_2],
+                                 cotrt_fits[normalization_type == norm & DrugName == p$DrugName &
+                                              DrugName_2 == p$DrugName_2])
+    if (!length(cls)) {
+      return(NULL)
+    }
+    suppressWarnings(plot_dose_response_combo_series(cotrt_metrics, cotrt_data,
+                                                     drug1_name = p$DrugName,
+                                                     drug2_name = p$DrugName_2,
+                                                     cellline_name_vec = cls,
+                                                     layout = "cotreatment",
+                                                     fixed_drug = p$fixed_drug,
+                                                     normalization_type = norm))
+  })
+  names(plts) <- vapply(seq_len(NROW(cotrt_pairs)), function(k) {
+    escape_special_characters(sprintf("%s x %s", cotrt_pairs$DrugName[k], cotrt_pairs$DrugName_2[k]))
+  }, character(1))
+  plts[!vapply(plts, is.null, logical(1))]
+}
+ls_cotrt_curv_RV <- cotrt_curves("RV")
+{{#plot_GR}}
+ls_cotrt_curv_GR <- cotrt_curves("GR")
+{{/plot_GR}}
+
+```
+
+::: {.fullwidth}
+
+#### Relative Viability {.tabset .tabset-dropdown}
+
+```{r cotreatment_curves_tab_RV, warning=FALSE, echo=FALSE}
+ls_link_RV <- prep_filename_path(plt_list = ls_cotrt_curv_RV,
+                                 prefix = "cotrt_curv_RV__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_RV <- prep_plot_chunk(plt_list = ls_cotrt_curv_RV,
+                           link_list = ls_link_RV,
+                           chunk_name = "cotrt_curv_tab_RV",
+                           header_level = 5)
+ls_path_RV <- prep_filename_path(plt_list = ls_cotrt_curv_RV,
+                                 prefix = "cotrt_curv_RV__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_cotrt_curv_RV), function(x) {
+  save_plot(plt = ls_cotrt_curv_RV[[x]],
+            path = ls_path_RV[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_RV))`
+:::
+
+{{#plot_GR}}
+::: {.fullwidth}
+
+#### GR Value {.tabset .tabset-dropdown}
+
+```{r cotreatment_curves_tab_GR, warning=FALSE, echo=FALSE}
+ls_link_GR <- prep_filename_path(plt_list = ls_cotrt_curv_GR,
+                                 prefix = "cotrt_curv_GR__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_GR <- prep_plot_chunk(plt_list = ls_cotrt_curv_GR,
+                           link_list = ls_link_GR,
+                           chunk_name = "cotrt_curv_tab_GR",
+                           header_level = 5)
+ls_path_GR <- prep_filename_path(plt_list = ls_cotrt_curv_GR,
+                                 prefix = "cotrt_curv_GR__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_cotrt_curv_GR), function(x) {
+  save_plot(plt = ls_cotrt_curv_GR[[x]],
+            path = ls_path_GR[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_GR))`
+:::
+{{/plot_GR}}
+
+### Fitted Metrics {.tabset .tabset-fade .tabset-pills}
+
+The AOC heatmap has one row per pair and fixed concentration ("drug 1 x drug 2__concentration", where 0 is the diluted drug alone) and one column per cell line. The plots below it show, for each cell line, the change against the diluted drug alone: above zero for AOC, or below zero for xc50 where it exists, means that the fixed drug adds to the effect.
+
+```{r cotreatment_metrics_viz, warning=FALSE, fig.show="hide"}
+cotrt_shift_plot <- function(norm, metric) {
+  d <- cotrt_shift[normalization_type == norm & is.finite(get(metric))]
+  if (!NROW(d)) {
+    return(NULL)
+  }
+  ttl <- if (metric == "delta_aoc") "Change of AOC" else "Change of log10 xc50"
+  ggplot(d, aes(x = series, y = .data[[metric]])) +
+    geom_hline(yintercept = 0, colour = "grey50") +
+    geom_boxplot(outlier.shape = NA, fill = "grey95", colour = "grey40") +
+    geom_jitter(width = 0.15, height = 0, size = 1.6, alpha = 0.7) +
+    labs(x = NULL, y = tolower(ttl), title = sprintf("%s against the diluted drug alone (%s)", ttl, norm)) +
+    theme_bw() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+}
+cotrt_metric_plots <- function(norm) {
+  plts <- list(
+    `AOC heatmap` = pheatmap_with_anno_cd(cotrt_fits, normalization_type = norm, metric = "x_AOC",
+                                          series_col = "cotrt_value", cluster_rows = FALSE,
+                                          hm_title = sprintf("Co-treatment AOC (%s)", norm))$heatmap,
+    `Change of AOC` = cotrt_shift_plot(norm, "delta_aoc"),
+    `Change of xc50` = cotrt_shift_plot(norm, "delta_log10_xc50")
+  )
+  plts[!vapply(plts, is.null, logical(1))]
+}
+ls_cotrt_met_RV <- cotrt_metric_plots("RV")
+{{#plot_GR}}
+ls_cotrt_met_GR <- cotrt_metric_plots("GR")
+{{/plot_GR}}
+
+```
+
+#### Relative Viability {.tabset}
+
+```{r cotreatment_metrics_tab_RV, warning=FALSE, echo=FALSE}
+ls_link_RV <- prep_filename_path(plt_list = ls_cotrt_met_RV,
+                                 prefix = "cotrt_met_RV__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_RV <- prep_plot_chunk(plt_list = ls_cotrt_met_RV,
+                           link_list = ls_link_RV,
+                           chunk_name = "cotrt_met_tab_RV",
+                           header_level = 5)
+ls_path_RV <- prep_filename_path(plt_list = ls_cotrt_met_RV,
+                                 prefix = "cotrt_met_RV__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_cotrt_met_RV), function(x) {
+  save_plot(plt = ls_cotrt_met_RV[[x]],
+            path = ls_path_RV[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_RV))`
+
+{{#plot_GR}}
+#### GR Value {.tabset}
+
+```{r cotreatment_metrics_tab_GR, warning=FALSE, echo=FALSE}
+ls_link_GR <- prep_filename_path(plt_list = ls_cotrt_met_GR,
+                                 prefix = "cotrt_met_GR__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_GR <- prep_plot_chunk(plt_list = ls_cotrt_met_GR,
+                           link_list = ls_link_GR,
+                           chunk_name = "cotrt_met_tab_GR",
+                           header_level = 5)
+ls_path_GR <- prep_filename_path(plt_list = ls_cotrt_met_GR,
+                                 prefix = "cotrt_met_GR__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_cotrt_met_GR), function(x) {
+  save_plot(plt = ls_cotrt_met_GR[[x]],
+            path = ls_path_GR[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_GR))`
+{{/plot_GR}}
+
+### Synergy {.tabset .tabset-fade .tabset-pills}
+
+HSA and Bliss scores compare the pair with the effect expected from each drug alone, so they exist only where the fixed drug was also measured alone on the same cell line.
+
+```{r cotreatment_synergy_viz, warning=FALSE, fig.show="hide"}
+cotrt_synergy <- function(norm) {
+  if (!NROW(cotrt_scores) || !NROW(cotrt_scores[normalization_type == norm])) {
+    return(list())
+  }
+  hms <- lapply(c({{{combo_score_metrics}}}), function(metric) {
+    pheatmap_with_anno_combo(dt_scores = cotrt_scores, normalization_type = norm, metric = metric,
+                             hm_title = get_hm_title(normalization_type = norm, metric = metric))$heatmap
+  })
+  names(hms) <- c({{{combo_score_metrics}}})
+  hms
+}
+ls_cotrt_syn_RV <- cotrt_synergy("RV")
+{{#plot_GR}}
+ls_cotrt_syn_GR <- cotrt_synergy("GR")
+{{/plot_GR}}
+
+```
+
+```{r cotreatment_synergy_note, echo=FALSE, results="asis"}
+if (!length(ls_cotrt_syn_RV)) {
+  cat("No co-treatment pair has the fixed drug measured alone on the same cell line, so there are no synergy scores.\n")
+}
+
+```
+
+#### Relative Viability {.tabset}
+
+```{r cotreatment_synergy_tab_RV, warning=FALSE, echo=FALSE}
+ls_link_RV <- prep_filename_path(plt_list = ls_cotrt_syn_RV,
+                                 prefix = "cotrt_syn_RV__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_RV <- prep_plot_chunk(plt_list = ls_cotrt_syn_RV,
+                           link_list = ls_link_RV,
+                           chunk_name = "cotrt_syn_tab_RV",
+                           header_level = 5)
+ls_path_RV <- prep_filename_path(plt_list = ls_cotrt_syn_RV,
+                                 prefix = "cotrt_syn_RV__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_cotrt_syn_RV), function(x) {
+  save_plot(plt = ls_cotrt_syn_RV[[x]],
+            path = ls_path_RV[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_RV))`
+
+{{#plot_GR}}
+#### GR Value {.tabset}
+
+```{r cotreatment_synergy_tab_GR, warning=FALSE, echo=FALSE}
+ls_link_GR <- prep_filename_path(plt_list = ls_cotrt_syn_GR,
+                                 prefix = "cotrt_syn_GR__",
+                                 path_file = file.path(".", "plots"),
+                                 file_format = "{{viz_format}}")
+plts_GR <- prep_plot_chunk(plt_list = ls_cotrt_syn_GR,
+                           link_list = ls_link_GR,
+                           chunk_name = "cotrt_syn_tab_GR",
+                           header_level = 5)
+ls_path_GR <- prep_filename_path(plt_list = ls_cotrt_syn_GR,
+                                 prefix = "cotrt_syn_GR__",
+                                 path_file = file.path(wd, "plots"))
+invisible(loop(seq_along(ls_cotrt_syn_GR), function(x) {
+  save_plot(plt = ls_cotrt_syn_GR[[x]],
+            path = ls_path_GR[[x]],
+            format = "{{viz_format}}")
+}))
+
+```
+
+`r knitr::knit(text = unlist(plts_GR))`
+{{/plot_GR}}
+
+{{/show_combo_cotreatment}}
+{{/has_cotreatment}}
+
 {{#show_combo_fitted_metrics}}
 ## Data Analysis of Fitted Metrics - Combination Data
 
