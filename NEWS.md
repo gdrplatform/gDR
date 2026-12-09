@@ -1,6 +1,7 @@
 ## gDR 1.13.8 - 2026-12-08
-* stop the report templates from running caller-supplied paths and names as R code: the output directory, the PRISM metadata and feature paths and the Incucyte configuration path reach the templates as quoted R literals (`output_dir_literal` and so on), the feature sets and metadata columns are quoted with `encodeString()`, and the selected names in the note of a narrowed analysis step are escaped as markdown text
-* name the plate visualization files of the data import step after the escaped barcode, so a barcode with a slash stays in `plots/`
+* fix report templates running caller paths and names as R code; pass them as quoted R literals
+* handle markup characters in the selected names shown for a narrowed analysis step
+* fix plate visualization file names for barcodes with a slash
 
 ## gDR 1.13.7 - 2026-12-03
 * fix `run_report()` importing an Incucyte draft run, which has no configuration file yet, with the EnVision reader
