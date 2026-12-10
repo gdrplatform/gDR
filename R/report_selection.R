@@ -251,5 +251,29 @@ describe_report_selection <- function(analysis_params, data_selection) {
     values$drug_pairs_of_interest <- vapply(values$drug_pairs_of_interest, paste, character(1), collapse = " + ")
   }
   narrowed <- .SELECTION_LABELS[intersect(names(.SELECTION_LABELS), narrowed)]
-  paste(sprintf("* **%s:** %s", narrowed, vapply(values[names(narrowed)], toString, character(1))), collapse = "\n")
+  shown <- vapply(values[names(narrowed)], function(v) toString(.escape_md_text(v)), character(1))
+  paste(sprintf("* **%s:** %s", narrowed, shown), collapse = "\n")
+}
+
+#' Escape a name for use as markdown text
+#'
+#' The selected drugs, cell lines and other names are written into the markdown of the analysis
+#' step, which knitr renders. A backtick there would run as inline R code and a newline could open
+#' a code chunk, so control characters become spaces and the characters with a meaning in
+#' markdown, HTML or knitr become HTML entities, which pandoc shows as the original characters.
+#' The same escaping as in the gDRplots report helpers.
+#'
+#' @param x character vector
+#'
+#' @return character vector of the same length
+#' @keywords internal
+.escape_md_text <- function(x) {
+  x <- gsub("[[:cntrl:]]+", " ", as.character(x))
+  chars <- c("&", "<", ">", "\\", "`", "*", "[", "]", "{", "}", "$", "#", "~", "^", "@", "|", "\"", "'")
+  # character by character, so the entities inserted are not escaped again
+  vapply(strsplit(x, "", fixed = TRUE), function(ch) {
+    hit <- ch %in% chars
+    ch[hit] <- sprintf("&#%d;", vapply(ch[hit], utf8ToInt, integer(1)))
+    paste(ch, collapse = "")
+  }, character(1), USE.NAMES = FALSE)
 }

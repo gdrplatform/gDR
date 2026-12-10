@@ -236,7 +236,7 @@ library(gDRplots)
 This section loads the cleaned and annotated `data.table` from report step 1 (`gDR_input.qs`), which contains all the merged information from the manifest, template, and raw Incucyte data files.
 
 ```{r drug_dose_layout}
-wd <- "{{output_dir}}"
+wd <- {{{output_dir_literal}}}
 data_imported <- qs_read(file.path(wd, "gDR_data", "gDR_input.qs2"))
 # Ensure it is explicitly a data.table
 setDT(data_imported)

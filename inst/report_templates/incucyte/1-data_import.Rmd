@@ -224,7 +224,7 @@ library(gDRplots)
 
 ```{r get_wd}
 # get working directory path
-wd <- "{{output_dir}}"
+wd <- {{{output_dir_literal}}}
 
 ```
 
@@ -374,7 +374,7 @@ generate_incucyte_yaml_draft(
   out_file = draft_yaml_path
 )
 
-config_arg <- "{{{configuration_file_path}}}"
+config_arg <- {{{configuration_file_path_literal}}}
 
 # Promote the draft only when the run carried no configuration of its own: doing it on top of a
 # supplied one would leave report step 3 with two candidates and silently prefer the generated one.

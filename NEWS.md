@@ -1,3 +1,8 @@
+## gDR 1.13.10 - 2026-12-09
+* fix report templates running caller paths and names as R code; pass them as quoted R literals
+* handle markup characters in the selected names shown for a narrowed analysis step
+* fix plate visualization file names for barcodes with a slash
+
 ## gDR 1.13.9 - 2026-12-09
 * add the co-treatment sections to the analysis report
 
