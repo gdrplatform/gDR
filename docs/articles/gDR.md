@@ -185,13 +185,13 @@ se
 #> dim: 3 6 
 #> metadata(4): identifiers experiment_metadata Keys provenance
 #> assays(3): RawTreated Controls Normalized
-#> rownames(3): G00002_drug_002_moa_A_168 G00004_drug_004_moa_A_168
-#>   G00011_drug_011_moa_B_168
+#> rownames(3): G00002_G00002_unknown_168 G00004_G00004_unknown_168
+#>   G00011_G00011_unknown_168
 #> rowData names(4): Gnumber DrugName drug_moa Duration
-#> colnames(6): CL00011_cellline_BA_breast_cellline_BA_unknown_26
-#>   CL00012_cellline_CA_breast_cellline_CA_unknown_30 ...
-#>   CL00015_cellline_FA_breast_cellline_FA_unknown_42
-#>   CL00018_cellline_IB_breast_cellline_IB_unknown_54
+#> colnames(6): CL00011_CL00011_unknown_unknown_unknown_NA
+#>   CL00012_CL00012_unknown_unknown_unknown_NA ...
+#>   CL00015_CL00015_unknown_unknown_unknown_NA
+#>   CL00018_CL00018_unknown_unknown_unknown_NA
 #> colData names(6): clid CellLineName ... subtype ReferenceDivisionTime
 ```
 
@@ -214,13 +214,13 @@ se
 #> metadata(6): identifiers experiment_metadata ... fit_parameters
 #>   .internal
 #> assays(5): RawTreated Controls Normalized Averaged Metrics
-#> rownames(3): G00002_drug_002_moa_A_168 G00004_drug_004_moa_A_168
-#>   G00011_drug_011_moa_B_168
+#> rownames(3): G00002_G00002_unknown_168 G00004_G00004_unknown_168
+#>   G00011_G00011_unknown_168
 #> rowData names(4): Gnumber DrugName drug_moa Duration
-#> colnames(6): CL00011_cellline_BA_breast_cellline_BA_unknown_26
-#>   CL00012_cellline_CA_breast_cellline_CA_unknown_30 ...
-#>   CL00015_cellline_FA_breast_cellline_FA_unknown_42
-#>   CL00018_cellline_IB_breast_cellline_IB_unknown_54
+#> colnames(6): CL00011_CL00011_unknown_unknown_unknown_NA
+#>   CL00012_CL00012_unknown_unknown_unknown_NA ...
+#>   CL00015_CL00015_unknown_unknown_unknown_NA
+#>   CL00018_CL00018_unknown_unknown_unknown_NA
 #> colData names(6): clid CellLineName ... subtype ReferenceDivisionTime
 ```
 
@@ -275,14 +275,14 @@ Each assay from each experiment can be easily transformed to
 library(kableExtra)
 se <- mae[["single-agent"]]
 head(convert_se_assay_to_dt(se, "Metrics"))
-#>                          rId                                               cId
-#>                       <char>                                            <char>
-#> 1: G00002_drug_002_moa_A_168 CL00011_cellline_BA_breast_cellline_BA_unknown_26
-#> 2: G00002_drug_002_moa_A_168 CL00011_cellline_BA_breast_cellline_BA_unknown_26
-#> 3: G00004_drug_004_moa_A_168 CL00011_cellline_BA_breast_cellline_BA_unknown_26
-#> 4: G00004_drug_004_moa_A_168 CL00011_cellline_BA_breast_cellline_BA_unknown_26
-#> 5: G00011_drug_011_moa_B_168 CL00011_cellline_BA_breast_cellline_BA_unknown_26
-#> 6: G00011_drug_011_moa_B_168 CL00011_cellline_BA_breast_cellline_BA_unknown_26
+#>                          rId                                        cId
+#>                       <char>                                     <char>
+#> 1: G00002_G00002_unknown_168 CL00011_CL00011_unknown_unknown_unknown_NA
+#> 2: G00002_G00002_unknown_168 CL00011_CL00011_unknown_unknown_unknown_NA
+#> 3: G00004_G00004_unknown_168 CL00011_CL00011_unknown_unknown_unknown_NA
+#> 4: G00004_G00004_unknown_168 CL00011_CL00011_unknown_unknown_unknown_NA
+#> 5: G00011_G00011_unknown_168 CL00011_CL00011_unknown_unknown_unknown_NA
+#> 6: G00011_G00011_unknown_168 CL00011_CL00011_unknown_unknown_unknown_NA
 #>    normalization_type    x_mean      x_AOC x_AOC_range      x_max  x_sd_avg
 #>                <char>     <num>      <num>       <num>      <num>     <num>
 #> 1:                 GR 0.7420679 0.25793215  0.25820178  0.3065500 0.7276889
@@ -301,7 +301,7 @@ head(convert_se_assay_to_dt(se, "Metrics"))
 #> 6:      1             -0.823909          NA      -Inf        NA        NA
 #>           rss         p_value   x_0       x_inf               fit_type
 #>         <num>           <num> <num>       <num>                 <char>
-#> 1: 0.06111735 0.0055517820958     1 -0.76364406 DRC3pHillFitModelFixS0
+#> 1: 0.06111735 0.0055517820959     1 -0.76364407 DRC3pHillFitModelFixS0
 #> 2: 0.03159935 0.0001450862960     1  0.14499197 DRC3pHillFitModelFixS0
 #> 3: 0.03576754 0.0000003349268     1 -0.48824612 DRC3pHillFitModelFixS0
 #> 4: 0.04890734 0.0000024023028     1  0.04254419 DRC3pHillFitModelFixS0
@@ -309,28 +309,28 @@ head(convert_se_assay_to_dt(se, "Metrics"))
 #> 6:         NA              NA    NA          NA   DRCTooFewPointsToFit
 #>    fit_message fit_source       fit_id Gnumber DrugName drug_moa Duration
 #>         <char>     <char>       <char>  <char>   <char>   <char>    <num>
-#> 1:                    gDR 7207b9e81092  G00002 drug_002    moa_A      168
-#> 2:                    gDR 7207b9e81092  G00002 drug_002    moa_A      168
-#> 3:                    gDR 7207b9e81092  G00004 drug_004    moa_A      168
-#> 4:                    gDR 7207b9e81092  G00004 drug_004    moa_A      168
-#> 5:                    gDR 7207b9e81092  G00011 drug_011    moa_B      168
-#> 6:                    gDR 7207b9e81092  G00011 drug_011    moa_B      168
-#>       clid CellLineName Tissue parental_identifier subtype
-#>     <char>       <char> <char>              <char>  <char>
-#> 1: CL00011  cellline_BA breast         cellline_BA unknown
-#> 2: CL00011  cellline_BA breast         cellline_BA unknown
-#> 3: CL00011  cellline_BA breast         cellline_BA unknown
-#> 4: CL00011  cellline_BA breast         cellline_BA unknown
-#> 5: CL00011  cellline_BA breast         cellline_BA unknown
-#> 6: CL00011  cellline_BA breast         cellline_BA unknown
+#> 1:                    gDR 7207b9e81092  G00002   G00002  unknown      168
+#> 2:                    gDR 7207b9e81092  G00002   G00002  unknown      168
+#> 3:                    gDR 7207b9e81092  G00004   G00004  unknown      168
+#> 4:                    gDR 7207b9e81092  G00004   G00004  unknown      168
+#> 5:                    gDR 7207b9e81092  G00011   G00011  unknown      168
+#> 6:                    gDR 7207b9e81092  G00011   G00011  unknown      168
+#>       clid CellLineName  Tissue parental_identifier subtype
+#>     <char>       <char>  <char>              <char>  <char>
+#> 1: CL00011      CL00011 unknown             unknown unknown
+#> 2: CL00011      CL00011 unknown             unknown unknown
+#> 3: CL00011      CL00011 unknown             unknown unknown
+#> 4: CL00011      CL00011 unknown             unknown unknown
+#> 5: CL00011      CL00011 unknown             unknown unknown
+#> 6: CL00011      CL00011 unknown             unknown unknown
 #>    ReferenceDivisionTime
 #>                    <num>
-#> 1:                    26
-#> 2:                    26
-#> 3:                    26
-#> 4:                    26
-#> 5:                    26
-#> 6:                    26
+#> 1:                    NA
+#> 2:                    NA
+#> 3:                    NA
+#> 4:                    NA
+#> 5:                    NA
+#> 6:                    NA
 ```
 
 ## Appendix
@@ -367,8 +367,8 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.7       gDRutils_1.13.11 gDRimport_1.13.4
-#> [5] gDRcore_1.13.10  BiocStyle_2.43.0
+#> [1] kableExtra_1.4.1 gDR_1.13.10      gDRutils_1.13.13 gDRimport_1.13.5
+#> [5] gDRcore_1.13.14  BiocStyle_2.43.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] viridisLite_0.4.3           farver_2.1.2               
@@ -389,9 +389,9 @@ sessionInfo()
 #> [31] R.oo_1.27.1                 grid_4.6.2                 
 #> [33] stats4_4.6.2                scales_1.4.0               
 #> [35] gtools_3.9.5                MASS_7.3-66                
-#> [37] MultiAssayExperiment_1.41.0 SummarizedExperiment_1.45.0
+#> [37] MultiAssayExperiment_1.41.1 SummarizedExperiment_1.45.0
 #> [39] mvtnorm_1.5-0               cli_3.6.6                  
-#> [41] rmarkdown_2.32              ragg_1.5.2                 
+#> [41] rmarkdown_2.32              ragg_1.6.0                 
 #> [43] generics_0.1.4              otel_0.3.0                 
 #> [45] rstudioapi_0.19.0           readxl_1.6.0               
 #> [47] cachem_1.1.0                stringr_1.6.0              
@@ -404,7 +404,7 @@ sessionInfo()
 #> [61] carData_3.0-6               bookdown_0.48              
 #> [63] car_3.1-5                   IRanges_2.49.0             
 #> [65] S4Vectors_0.53.1            Formula_1.2-6              
-#> [67] systemfonts_1.3.4           testthat_3.3.2             
+#> [67] systemfonts_1.3.5           testthat_3.3.2             
 #> [69] jquerylib_0.1.4             rio_1.3.1                  
 #> [71] rematch_2.0.0               glue_1.8.1                 
 #> [73] pkgdown_2.2.1               codetools_0.2-20           
@@ -414,7 +414,7 @@ sessionInfo()
 #> [81] Seqinfo_1.5.0               brio_1.1.5                 
 #> [83] R6_2.6.1                    textshaping_1.1.0          
 #> [85] evaluate_1.0.5              lattice_0.23-1             
-#> [87] Biobase_2.75.0              futile.options_1.0.1       
+#> [87] Biobase_2.75.1              futile.options_1.0.1       
 #> [89] R.methodsS3_1.8.2           backports_1.5.1            
 #> [91] bslib_0.12.0                svglite_2.2.2              
 #> [93] SparseArray_1.15.0          checkmate_2.3.4            

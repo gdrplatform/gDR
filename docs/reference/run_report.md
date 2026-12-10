@@ -260,7 +260,10 @@ run_report(
     `"sa_drc_by_drug"`, `"sa_drc_by_cl"`, `"sa_heatmap"`,
     `"sa_boxplot_cl"`, `"sa_boxplot_drug"`, `"sa_boxplot_tissue"`,
     `"combo_drc"`, `"combo_metrics_panel"`, `"combo_isoref"`,
-    `"combo_heatmap"`, `"combo_boxplot_cl"`, `"combo_boxplot_drug"`,
+    `"combo_layouts"`, `"combo_codilution"` (drawn only when the data
+    have co-dilution pairs), `"combo_cotreatment"` (drawn only when the
+    data have co-treatment pairs), `"combo_heatmap"`,
+    `"combo_boxplot_cl"`, `"combo_boxplot_drug"`,
     `"combo_boxplot_tissue"`;
 
   - `table_format`: formats of the assay tables, `"xlsx"` (a workbook
