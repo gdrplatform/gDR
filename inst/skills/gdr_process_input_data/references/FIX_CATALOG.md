@@ -4,8 +4,8 @@ Read this when `gDRimport::validate_gdr_input()` reports findings. It is the rep
 manual for `gdr_process_input_data`, kept out of the skill so the skill stays
 about the job and this stays about the failures.
 
-Every entry is a mistake that actually happened when datasets were prepared by
-hand before pipeline runs.
+Written by Bartek Czech, from preparing real datasets by hand before pipeline
+runs. Every entry is a mistake that actually happened.
 
 **Three tiers, and the tier is the instruction.** A is mechanical and safe to
 apply. B you perform yourself, following convention, with the user's say-so. C
