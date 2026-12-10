@@ -1,0 +1,20 @@
+# R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
+# This file is the only place the requirements are written down.
+r_packages:
+  gDR: ">=1.13.3"        # run_report(render_steps = ): the import and processing route
+  gDRimport: ">=1.13.3"  # validate_gdr_input() with fix and output_dir; D300 volumes in microlitres; TSV templates with untreated wells only
+  gDRcore: ">=1.13.11"   # annotates with the identifiers when no annotation package is set
+  gDRutils: ">=1.13.11"  # the dilution series of a top concentration above 1; a failed fit is reported as failed
+  data.table: ""
+  MultiAssayExperiment: ""
+  BiocStyle: ""        # the report pages are rendered with it; gDR only suggests it
+  summarytools: ""     # report page 1's imported-data summary; gDR only suggests it
+  qs2: ""                # reading and writing the objects
+
+# Where to install them from. The gDR packages are on Bioconductor from release 3.25, due in
+# April 2027; until then use Bioconductor devel (BiocManager::install(version = "devel")).
+# Release 3.24 carries versions that are too old for these skills. The newest fixes are on
+# GitHub, as gdrplatform/<package>.
+sources:
+  bioconductor: "3.25"
+  github: gdrplatform
