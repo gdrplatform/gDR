@@ -1,5 +1,5 @@
 ## gDR 1.13.10 - 2026-12-09
-* change the metrics heatmaps and reference isobolograms of the analysis report to show the matrix pairs only
+* change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 
 ## gDR 1.13.9 - 2026-12-09
 * add the co-treatment sections to the analysis report
