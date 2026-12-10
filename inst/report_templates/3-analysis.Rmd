@@ -1558,11 +1558,11 @@ This section visualizes the synergy results for each drug combination in each ce
 {{#verbose_mode}}
 
 ```{r fit_data_combo_heat_viz_RV, warning=FALSE, fig.show="hide"}
-# the panels need a drug matrix: co-dilution and co-treatment pairs have no smooth grid or isobolograms
-matrix_pairs <- unique(combo_layout[combo_layout == "matrix", .(CellLineName, DrugName, DrugName_2)])
+# the panels need a drug matrix: only the pairs and cell lines with an isobologram are shown
+iso_cells <- unique(response_metrics_isobolograms[!is.na(iso_level), .(CellLineName, DrugName, DrugName_2)])
 tab_grid <- 
   unique(response_metrics_excess[, .SD, .SDcols = c("CellLineName", "DrugName", "DrugName_2")])
-tab_grid <- tab_grid[matrix_pairs, on = c("CellLineName", "DrugName", "DrugName_2"), nomatch = NULL]
+tab_grid <- tab_grid[iso_cells, on = c("CellLineName", "DrugName", "DrugName_2"), nomatch = NULL]
 setorder(tab_grid)
 setnames(tab_grid, old = c("CellLineName", "DrugName", "DrugName_2"),
                    new = c("cl_name", "drug1_name", "drug2_name"))
@@ -1676,14 +1676,12 @@ This section provides a detailed comparison of synergy for each drug combination
 
 
 ```{r fit_data_combo_iso_viz_RV, warning=FALSE, fig.show="hide"}
-# the reference isobolograms need a drug matrix: only the pairs and cell lines with one are shown
-matrix_pairs <- unique(combo_layout[combo_layout == "matrix", .(CellLineName, DrugName, DrugName_2)])
-cellline_name_vec <- sort(intersect(unique(response_metrics_excess[["CellLineName"]]), matrix_pairs$CellLineName))
-
-tab_grid <- 
-  unique(response_metrics_excess[, .SD, .SDcols = c("DrugName", "DrugName_2")])
-tab_grid <- tab_grid[unique(matrix_pairs[, .(DrugName, DrugName_2)]), on = c("DrugName", "DrugName_2"), nomatch = NULL]
-setorder(tab_grid)
+# the reference isobolograms need a drug matrix: each pair is shown over the cell lines where it has
+# an isobologram
+iso_cells <- unique(response_metrics_isobolograms[!is.na(iso_level), .(CellLineName, DrugName, DrugName_2)])
+iso_cells <- iso_cells[CellLineName %in% response_metrics_excess[["CellLineName"]]]
+tab_grid <- iso_cells[, .(cl_names = list(sort(unique(CellLineName)))), by = .(DrugName, DrugName_2)]
+setorder(tab_grid, DrugName, DrugName_2)
 setnames(tab_grid, old = c("DrugName", "DrugName_2"),
                      new = c("drug1_name", "drug2_name"))
 
@@ -1696,7 +1694,6 @@ ls_plt_RV <- lapply(names(get_combo_excess_field_names()), function(metric) {
                  heatmap_combo_with_isoref_panel,
                  dt_excess = response_metrics_excess,
                  dt_isobolograms = response_metrics_isobolograms,
-                 cl_names = cellline_name_vec,
                  iso_levels = c({{{iso_levels}}}),
                  metric = metric,
                  normalization_type = "RV")
@@ -1715,7 +1712,6 @@ ls_plt_GR <- lapply(names(get_combo_excess_field_names()), function(metric) {
                  heatmap_combo_with_isoref_panel,
                  dt_excess = response_metrics_excess,
                  dt_isobolograms = response_metrics_isobolograms,
-                 cl_names = cellline_name_vec,
                  iso_levels = c({{{iso_levels}}}),
                  metric = metric,
                  normalization_type = "GR")
