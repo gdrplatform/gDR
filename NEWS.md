@@ -1,3 +1,6 @@
+## gDR 1.13.12 - 2026-12-11
+* fix the current link of a report pointing at the resolved path instead of a symlinked parent
+
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 
