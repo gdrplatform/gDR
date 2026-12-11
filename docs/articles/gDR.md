@@ -301,7 +301,7 @@ head(convert_se_assay_to_dt(se, "Metrics"))
 #> 6:      1             -0.823909          NA      -Inf        NA        NA
 #>           rss         p_value   x_0       x_inf               fit_type
 #>         <num>           <num> <num>       <num>                 <char>
-#> 1: 0.06111735 0.0055517820959     1 -0.76364407 DRC3pHillFitModelFixS0
+#> 1: 0.06111735 0.0055517820958     1 -0.76364406 DRC3pHillFitModelFixS0
 #> 2: 0.03159935 0.0001450862960     1  0.14499197 DRC3pHillFitModelFixS0
 #> 3: 0.03576754 0.0000003349268     1 -0.48824612 DRC3pHillFitModelFixS0
 #> 4: 0.04890734 0.0000024023028     1  0.04254419 DRC3pHillFitModelFixS0
@@ -367,7 +367,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.10      gDRutils_1.13.13 gDRimport_1.13.5
+#> [1] kableExtra_1.4.1 gDR_1.13.11      gDRutils_1.13.13 gDRimport_1.13.5
 #> [5] gDRcore_1.13.14  BiocStyle_2.43.0
 #> 
 #> loaded via a namespace (and not attached):
@@ -399,12 +399,12 @@ sessionInfo()
 #> [51] parallel_4.6.2              BiocManager_1.30.27        
 #> [53] formatR_1.14                cellranger_1.1.0           
 #> [55] XVector_0.55.0              matrixStats_1.5.0          
-#> [57] vctrs_0.7.3                 sandwich_3.1-3             
+#> [57] vctrs_0.7.4                 sandwich_3.1-3             
 #> [59] Matrix_1.7-6                jsonlite_2.0.0             
 #> [61] carData_3.0-6               bookdown_0.48              
 #> [63] car_3.1-5                   IRanges_2.49.0             
 #> [65] S4Vectors_0.53.1            Formula_1.2-6              
-#> [67] systemfonts_1.3.5           testthat_3.3.2             
+#> [67] systemfonts_1.3.6           testthat_3.3.2             
 #> [69] jquerylib_0.1.4             rio_1.3.1                  
 #> [71] rematch_2.0.0               glue_1.8.1                 
 #> [73] pkgdown_2.2.1               codetools_0.2-20           
@@ -416,7 +416,7 @@ sessionInfo()
 #> [85] evaluate_1.0.5              lattice_0.23-1             
 #> [87] Biobase_2.75.1              futile.options_1.0.1       
 #> [89] R.methodsS3_1.8.2           backports_1.5.1            
-#> [91] bslib_0.12.0                svglite_2.2.2              
+#> [91] bslib_0.12.0                svglite_2.3.0              
 #> [93] SparseArray_1.15.0          checkmate_2.3.4            
 #> [95] xfun_0.63                   zoo_1.9-1                  
 #> [97] fs_2.1.0                    MatrixGenerics_1.27.0      
