@@ -244,7 +244,7 @@ This report generates the **`tables`** folder, which contains Excel files detail
 This section loads the final `MultiAssayExperiment` (MAE) object, which contains all the processed data and results from the previous step.
 
 ```{r load_mae}
-wd <- "{{output_dir}}"
+wd <- {{{output_dir_literal}}}
 mae <- qs_read(file.path(wd, "gDR_data", "{{analysis_mae_file}}"))
 
 
