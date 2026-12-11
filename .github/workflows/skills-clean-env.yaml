@@ -1,0 +1,50 @@
+# Runs the agent skills in inst/skills in a clean public container (Bioconductor devel, CRAN, public
+# test data) and fails if any of them does not run. It takes a long time, so it runs on request and
+# on pull requests that touch the skills or this check. It uses no secrets.
+
+name: skills-clean-env
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'inst/skills/**'
+      - '.github/clean_env/**'
+      - '.github/workflows/skills-clean-env.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clean-env:
+    # The check runs the scripts of the pull request, so pull requests from forks are not run.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GDR_CONTAINER_ENGINE: docker
+      OUT_DIR: ${{ github.workspace }}/clean-env-out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the skills in a clean container
+        run: .github/clean_env/run_clean_env.sh "$OUT_DIR"
+      - name: Show the summary
+        if: always()
+        run: |
+          if [ -f "$OUT_DIR/summary.md" ]; then cat "$OUT_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep the summary and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: skills-clean-env
+          path: |
+            clean-env-out/summary.md
+            clean-env-out/*.log
+          if-no-files-found: warn
+          retention-days: 14
