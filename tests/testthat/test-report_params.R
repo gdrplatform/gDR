@@ -33,6 +33,7 @@ test_that("the analysis selections reach the templates without a shadowing warni
   file.create(file.path(template_dir, "gdr_logo-01.png"))
   long_table <- withr::local_tempfile(fileext = ".csv")
   writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
+  local_mocked_bindings(run_report_data_step = function(...) NULL)
 
   expect_no_warning(
     rmd <- build_report_rmd(

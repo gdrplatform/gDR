@@ -1,3 +1,6 @@
+## gDR 1.13.12 - 2026-12-11
+* fix `build_report_rmd()` writing steps 1 and 2 without the data their templates read
+
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 

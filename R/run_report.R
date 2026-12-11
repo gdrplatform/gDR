@@ -30,12 +30,21 @@
   cell_line_annotation_path = "cell_line_annotation.csv"
 )
 
-# Data a step reads from its `gDR_data` directory that only rendering the previous step writes.
-# Without it the step loses its combination, GR and isobologram sections and still renders (see
+# Data a step needs in its `gDR_data` directory before it is written, which the previous step
+# writes: step 2 processes and shows gDR_input.qs2, step 3 analyses gDR_mae.qs2. What a step reads
+# besides is written by its own data step (see run_report_data_step()). Without it the step loses
+# its combination, GR and isobologram sections and still renders (see
 # prepare_dynamic_render_params()), so build_report_rmd() does not write such a step.
 .STEP_INPUTS <- c(
   "2-processing_and_QC.Rmd" = "gDR_input.qs2",
   "3-analysis.Rmd" = "gDR_mae.qs2"
+)
+
+# Data run_report_data_step() writes for a step. qcs input is imported by its step 1 template and
+# Incucyte input by all its templates, so for those only rendering writes the data.
+.DATA_STEP_OUTPUTS <- c(
+  "1-data_import.Rmd" = "gDR_input.qs2",
+  "2-processing_and_QC.Rmd" = "gDR_mae.qs2"
 )
 
 #' Run a gDR report pipeline
@@ -510,18 +519,21 @@ run_report <- function(
 #' Write the RMarkdown documents of a gDR report without rendering them
 #'
 #' Does everything \code{run_report()} does up to the render call: it creates the versioned
-#' output directory, stages and validates the inputs, and writes the parameterised \code{.Rmd} of
-#' each requested step into that directory. The documents are self-contained, so rendering one
-#' with \code{rmarkdown::render()} gives the same report as \code{run_report()}. Use it to inspect
-#' or edit a report before a long render, or to render it elsewhere.
+#' output directory, stages and validates the inputs, writes the data of steps 1 and 2
+#' (\code{gDR_data/gDR_input.qs2}, \code{gDR_data/gDR_mae.qs2}) as \code{run_report()} does, and
+#' writes the parameterised \code{.Rmd} of each requested step into that directory. The documents
+#' are self-contained, so rendering one with \code{rmarkdown::render()} gives the same report as
+#' \code{run_report()}. Use it to inspect or edit a report before a long render, or to render it
+#' elsewhere.
 #'
 #' Only steps 1 to 3 are written. The publication step publishes when it is rendered, and the
 #' checks that guard it belong to the caller that runs it, so it is left to \code{run_report()}.
 #'
-#' The parameters of a step are partly read from the data that rendering the previous step
-#' writes, so a step is written only once that data is in the run directory. Write and render
-#' one step at a time, passing the run directory with \code{resume = TRUE} for the next one, or
-#' use \code{run_report()}. An \code{mae} input needs only step 3 and is written in one call.
+#' The parameters of a step are partly read from the data the previous step writes, so a step is
+#' written only once that data is in the run directory or written in the same call. For qcs and
+#' Incucyte input that data is written by rendering the previous step: write and render one step
+#' at a time, passing the run directory with \code{resume = TRUE} for the next one, or use
+#' \code{run_report()}. Other inputs are written in one call.
 #'
 #' @inheritParams run_report
 #' @param output_dir Character. Directory in which a new versioned run directory is created, or
@@ -546,12 +558,10 @@ run_report <- function(
 #' )
 #' rmarkdown::render(rmd[["3-analysis"]])
 #'
-#' # one step at a time
+#' # steps 1 to 3, rendered in order
 #' rmd <- build_report_rmd(long_table = "path/to/long_table.csv", output_dir = "~/test_report",
-#'                         rmd_template_path = "path/to/report_templates", steps = 1)
-#' rmarkdown::render(rmd[["1-data_import"]])
-#' rmd <- build_report_rmd(output_dir = dirname(rmd[[1]]), rmd_template_path = "path/to/report_templates",
-#'                         steps = 2, resume = TRUE)
+#'                         rmd_template_path = "path/to/report_templates")
+#' for (f in rmd) rmarkdown::render(f)
 #' }
 build_report_rmd <- function(
     qcs_id = NULL,
@@ -626,12 +636,20 @@ build_report_rmd <- function(
   })
 
   plan <- prepare_report_steps(args, extra_render_params, run_dir, on_resolve_inputs = on_resolve_inputs)
+  # a step reads only what an earlier step writes, so the data steps of this call count as written
+  written <- .DATA_STEP_OUTPUTS[intersect(plan$rmd_files, names(.DATA_STEP_OUTPUTS))]
+  if (identical(plan$data_type, "incucyte")) {
+    written <- character(0)
+  } else if (identical(plan$data_type, "qcs")) {
+    written <- written[names(written) != "1-data_import.Rmd"]
+  }
   inputs <- .STEP_INPUTS[intersect(plan$rmd_files, names(.STEP_INPUTS))]
-  missing_inputs <- inputs[!file.exists(file.path(run_dir, "gDR_data", inputs))]
+  missing_inputs <- inputs[!file.exists(file.path(run_dir, "gDR_data", inputs)) & !inputs %in% written]
   if (length(missing_inputs) > 0) {
     stop(sprintf(
-      paste("%s read(s) %s, which rendering the previous step writes and which is not in '%s' yet.",
-            "Render that step first and write the next one with resume = TRUE, or use run_report()."),
+      paste("%s read(s) %s, which the previous step writes and which is not in '%s' yet.",
+            "Write that step first (and render it, for qcs or Incucyte input) and write the next one",
+            "with resume = TRUE, or use run_report()."),
       toString(tools::file_path_sans_ext(names(missing_inputs))),
       toString(sprintf("'gDR_data/%s'", missing_inputs)),
       run_dir
@@ -640,6 +658,8 @@ build_report_rmd <- function(
 
   warned_shadowed <- character(0)
   for (i in seq_along(plan$template_paths)) {
+    # the templates of steps 1 and 2 only read the data written here, as in run_report()
+    run_report_data_step(plan, plan$rmd_files[[i]], run_dir)
     warned_shadowed <- write_report_step(plan, i, run_dir, warned_shadowed)
   }
 
