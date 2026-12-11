@@ -9,6 +9,7 @@ r_packages:
   MultiAssayExperiment: ""
   BiocStyle: ""        # the report pages are rendered with it; gDR only suggests it
   summarytools: ""     # report page 1's imported-data summary; gDR only suggests it
+  svglite: ""          # report page 2 saves its plots as SVG
   qs2: ""                # reading and writing the objects
 
 # Where to install them from. The gDR packages are on Bioconductor from release 3.25, due in

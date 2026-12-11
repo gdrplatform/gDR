@@ -100,8 +100,12 @@ results <- list()
   missing <- character(0)
   if (file.exists(log)) {
     txt <- readLines(log, warn = FALSE)
-    missing <- unique(sub(".*there is no package called .([A-Za-z0-9.]+).*", "\\1",
-                          grep("there is no package called", txt, value = TRUE)))
+    # library() says "there is no package called 'x'"; ggsave() and others 'The package "x" is required'.
+    # The name is the first word after the opening quote, whichever quote character R used.
+    pattern <- ".*(there is no package called|[Pp]ackage) [^A-Za-z0-9. ]+([A-Za-z0-9.]+).*"
+    hits <- grep("there is no package called|[Pp]ackage [^A-Za-z0-9. ]+[A-Za-z0-9.]+[^A-Za-z0-9. ]+ is required",
+                 txt, value = TRUE)
+    missing <- unique(sub(pattern, "\\2", hits))
   }
   results[[length(results) + 1]] <<- data.frame(
     step = step, skill = skill, status = status, minutes = round(minutes, 1),

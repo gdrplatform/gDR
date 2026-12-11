@@ -96,7 +96,10 @@ combo_name <- get_supported_experiments("combo")
   tryCatch(expr, error = function(e) {
     message("\n[FAIL] ", label)
     message("  Original error : ", conditionMessage(e))
-    if (grepl("there is no package called", conditionMessage(e), fixed = TRUE)) {
+    # Two wordings: library() says "there is no package called", ggsave() and others say
+    # 'The package "x" is required'.
+    not_installed <- "there is no package called|package .[A-Za-z0-9.]+. is required"
+    if (grepl(not_installed, conditionMessage(e))) {
       hint <- paste("a package is not installed: install the one named above,",
                     "see environment.yml, then run again")
     }
