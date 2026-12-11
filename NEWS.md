@@ -1,3 +1,6 @@
+## gDR 1.13.12 - 2026-12-11
+* remove the import of the deprecated gDRutils fit_curves(), which would stop gDR from loading once it is removed
+
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 
