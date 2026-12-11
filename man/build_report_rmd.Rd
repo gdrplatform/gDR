@@ -191,19 +191,22 @@ named after the steps (e.g. \code{"3-analysis"}).
 }
 \description{
 Does everything \code{run_report()} does up to the render call: it creates the versioned
-output directory, stages and validates the inputs, and writes the parameterised \code{.Rmd} of
-each requested step into that directory. The documents are self-contained, so rendering one
-with \code{rmarkdown::render()} gives the same report as \code{run_report()}. Use it to inspect
-or edit a report before a long render, or to render it elsewhere.
+output directory, stages and validates the inputs, writes the data of steps 1 and 2
+(\code{gDR_data/gDR_input.qs2}, \code{gDR_data/gDR_mae.qs2}) as \code{run_report()} does, and
+writes the parameterised \code{.Rmd} of each requested step into that directory. The documents
+are self-contained, so rendering one with \code{rmarkdown::render()} gives the same report as
+\code{run_report()}. Use it to inspect or edit a report before a long render, or to render it
+elsewhere.
 }
 \details{
 Only steps 1 to 3 are written. The publication step publishes when it is rendered, and the
 checks that guard it belong to the caller that runs it, so it is left to \code{run_report()}.
 
-The parameters of a step are partly read from the data that rendering the previous step
-writes, so a step is written only once that data is in the run directory. Write and render
-one step at a time, passing the run directory with \code{resume = TRUE} for the next one, or
-use \code{run_report()}. An \code{mae} input needs only step 3 and is written in one call.
+The parameters of a step are partly read from the data the previous step writes, so a step is
+written only once that data is in the run directory or written in the same call. For qcs and
+Incucyte input that data is written by rendering the previous step: write and render one step
+at a time, passing the run directory with \code{resume = TRUE} for the next one, or use
+\code{run_report()}. Other inputs are written in one call.
 }
 \examples{
 
@@ -214,12 +217,10 @@ rmd <- build_report_rmd(
 )
 rmarkdown::render(rmd[["3-analysis"]])
 
-# one step at a time
+# steps 1 to 3, rendered in order
 rmd <- build_report_rmd(long_table = "path/to/long_table.csv", output_dir = "~/test_report",
-                        rmd_template_path = "path/to/report_templates", steps = 1)
-rmarkdown::render(rmd[["1-data_import"]])
-rmd <- build_report_rmd(output_dir = dirname(rmd[[1]]), rmd_template_path = "path/to/report_templates",
-                        steps = 2, resume = TRUE)
+                        rmd_template_path = "path/to/report_templates")
+for (f in rmd) rmarkdown::render(f)
 }
 }
 \keyword{report}
