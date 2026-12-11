@@ -1,3 +1,6 @@
+## gDR 1.13.11 - 2026-12-11
+* change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
+
 ## gDR 1.13.10 - 2026-12-09
 * fix report templates running caller paths and names as R code; pass them as quoted R literals
 * handle markup characters in the selected names shown for a narrowed analysis step
