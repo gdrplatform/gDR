@@ -655,8 +655,45 @@ test_that("setup_run_environment returns an absolute directory for a relative ou
   close(env$stderr_con)
 
   # the templates are rendered from another working directory, so a relative one is not found
-  expect_equal(env$output_dir, normalizePath(file.path(rel, "v1")))
+  expect_equal(normalizePath(env$output_dir), normalizePath(file.path(rel, "v1")))
   expect_true(startsWith(env$output_dir, "/"))
+})
+
+test_that("setup_run_environment keeps a symlinked parent, so the current link keeps it too", {
+  skip_on_os("windows")
+  root <- tempfile("run_env_link_")
+  dir.create(root)
+  root <- normalizePath(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  # /real/runs reached through the link /via, as /gne/web is on resdev
+  dir.create(file.path(root, "real", "runs"), recursive = TRUE)
+  file.symlink(file.path(root, "real"), file.path(root, "via"))
+  via_runs <- file.path(root, "via", "runs")
+
+  env <- gDR:::setup_run_environment(via_runs)
+  close(env$stdout_con)
+  close(env$stderr_con)
+  expect_equal(env$output_dir, file.path(via_runs, "v1"))
+
+  # what run_report() then does with it
+  create_symlink_to_current(dirname(env$output_dir), env$output_dir)
+  expect_equal(Sys.readlink(file.path(via_runs, "current")), file.path(via_runs, "v1"))
+
+  # resuming follows the link without resolving the parent, and relinks to the same path
+  env_resume <- gDR:::setup_run_environment(via_runs, resume = TRUE)
+  close(env_resume$stdout_con)
+  close(env_resume$stderr_con)
+  expect_equal(env_resume$output_dir, file.path(via_runs, "v1"))
+  create_symlink_to_current(dirname(env_resume$output_dir), env_resume$output_dir)
+  expect_equal(Sys.readlink(file.path(via_runs, "current")), file.path(via_runs, "v1"))
+
+  # a relative link target, as left by older runs, resolves from the folder of the link
+  unlink(file.path(via_runs, "current"))
+  file.symlink("v1", file.path(via_runs, "current"))
+  env_rel <- gDR:::setup_run_environment(via_runs, resume = TRUE)
+  close(env_rel$stdout_con)
+  close(env_rel$stderr_con)
+  expect_equal(env_rel$output_dir, file.path(via_runs, "v1"))
 })
 
 test_that("validate_and_prepare_inputs handles long_table input", {
