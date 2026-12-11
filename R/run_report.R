@@ -1096,8 +1096,8 @@ setup_run_environment <- function(output_dir,
     current_link <- file.path(output_dir, paste0("current", suffix))
 
     if (dir.exists(current_link)) {
-      # Resolve the symlink to the actual path (e.g. .../v1)
-      versioned_dir <- normalizePath(current_link)
+      # Follow the link one step (e.g. to .../v1), without resolving a symlinked parent
+      versioned_dir <- .link_target(current_link)
       message(sprintf("RESUME MODE: Using existing directory '%s' (via '%s')", versioned_dir, current_link))
     } else {
       stop(sprintf("RESUME MODE FAILED: Could not find '%s'. Cannot resume without a previous run.", current_link))
@@ -1120,8 +1120,9 @@ setup_run_environment <- function(output_dir,
       stop(sprintf(msg1, log_dir))
     }
   }
-  # absolute, as in resume mode: the templates are rendered from another working directory
-  versioned_dir <- normalizePath(versioned_dir)
+  # absolute, as in resume mode: the templates are rendered from another working directory.
+  # Links are not resolved, so the current link keeps a symlinked parent such as /gne/web.
+  versioned_dir <- .absolute_path(versioned_dir)
   log_dir <- file.path(versioned_dir, "logs")
 
   # If resuming, append to logs; otherwise overwrite/create new
@@ -1770,14 +1771,34 @@ create_symlink_to_current <- function(base_dir, latest_version, verbose_mode = F
     file.remove(current_link)
   }
   # A relative link target resolves from the folder of the link, not from the working directory,
-  # so a relative path would leave the link pointing nowhere. Make it absolute without resolving
-  # links: normalizePath() would also replace a symlinked parent (e.g. /gne/web) with its target
-  # and change where the links of existing reports point.
-  target <- path.expand(latest_version)
-  if (!grepl("^(/|[A-Za-z]:)", target)) {
-    target <- file.path(getwd(), sub("^\\./", "", target))
+  # so a relative path would leave the link pointing nowhere.
+  file.symlink(.absolute_path(latest_version), current_link)
+}
+
+# An absolute path, made from the working directory when relative, without resolving links:
+# normalizePath() would also replace a symlinked parent (e.g. /gne/web) with its target and
+# change where the links of existing reports point.
+#' @keywords internal
+.absolute_path <- function(path) {
+  path <- path.expand(path)
+  if (!grepl("^(/|[A-Za-z]:)", path)) {
+    path <- file.path(getwd(), sub("^\\./", "", path))
   }
-  file.symlink(target, current_link)
+  path
+}
+
+# The directory a link points to, as an absolute path; a relative target resolves from the folder
+# of the link. A path that is not a link is returned as an absolute path.
+#' @keywords internal
+.link_target <- function(link) {
+  target <- Sys.readlink(link)
+  if (is.na(target) || !nzchar(target)) {
+    return(.absolute_path(link))
+  }
+  if (!grepl("^(/|[A-Za-z]:)", target)) {
+    target <- file.path(dirname(.absolute_path(link)), target)
+  }
+  target
 }
 
 #' Format a Character Vector for RMarkdown Injection
