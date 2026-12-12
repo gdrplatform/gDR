@@ -1,0 +1,82 @@
+skills_dir <- system.file("skills", package = "gDR")
+skill_names <- c(
+  "gdr_process_input_data",
+  "gdr_generate_plots_and_tables",
+  "gdr_data_manipulation",
+  "gdr_custom_fit",
+  "gdr_timecourse_analysis"
+)
+
+.skill_files <- function(skill) {
+  list.files(file.path(skills_dir, skill), recursive = TRUE, full.names = TRUE)
+}
+.skill_text <- function(files) {
+  unlist(lapply(files, readLines, warn = FALSE), use.names = FALSE)
+}
+
+test_that("the agent skills ship with gDR", {
+  expect_true(nzchar(skills_dir))
+  expect_setequal(list.dirs(skills_dir, recursive = FALSE, full.names = FALSE), skill_names)
+  for (skill in skill_names) {
+    expect_true(file.exists(file.path(skills_dir, skill, "SKILL.md")), info = skill)
+    expect_true(file.exists(file.path(skills_dir, skill, "environment.yml")), info = skill)
+  }
+})
+
+test_that("each SKILL.md is named after its folder and describes when to use it", {
+  skip_if_not_installed("yaml")
+  for (skill in skill_names) {
+    lines <- readLines(file.path(skills_dir, skill, "SKILL.md"), warn = FALSE)
+    fence <- which(lines == "---")
+    expect_gte(length(fence), 2, label = skill)
+    meta <- yaml::yaml.load(paste(lines[(fence[1] + 1):(fence[2] - 1)], collapse = "\n"))
+    expect_identical(meta$name, skill)
+    expect_gt(nchar(meta$description), 200)
+    expect_null(meta$metadata, info = skill)
+  }
+})
+
+test_that("each environment.yml lists packages and installs only from public sources", {
+  skip_if_not_installed("yaml")
+  for (skill in skill_names) {
+    env <- yaml::read_yaml(file.path(skills_dir, skill, "environment.yml"))
+    expect_setequal(names(env), c("r_packages", "sources"))
+    expect_setequal(names(env$sources), c("bioconductor", "github"))
+    expect_identical(env$sources$github, "gdrplatform")
+    versions <- unlist(env$r_packages)
+    expect_true(all(versions == "" | grepl("^>=[0-9]+(\\.[0-9]+)+$", versions)), info = skill)
+  }
+})
+
+test_that("the skills point only at the gdrplatform organisation and carry no e-mail address", {
+  for (skill in skill_names) {
+    text <- .skill_text(.skill_files(skill))
+    urls <- unlist(regmatches(text, gregexpr("https?://[^ )>`\"']+", text)))
+    urls <- sub("[*.,;]+$", "", urls)
+    expect_true(all(grepl("^https://github\\.com/gdrplatform/", urls)), info = skill)
+    expect_false(any(grepl("[A-Za-z0-9._-]+@[A-Za-z0-9-]+\\.[A-Za-z]+", text)), info = skill)
+  }
+})
+
+test_that("every gDR function a skill names is exported by its package", {
+  for (skill in skill_names) {
+    text <- .skill_text(.skill_files(skill))
+    refs <- unique(unlist(regmatches(text, gregexpr("\\bgDR[A-Za-z]*::[A-Za-z_.][A-Za-z0-9_.]*", text))))
+    for (ref in refs) {
+      parts <- strsplit(ref, "::", fixed = TRUE)[[1]]
+      if (requireNamespace(parts[[1]], quietly = TRUE)) {
+        expect_true(parts[[2]] %in% getNamespaceExports(parts[[1]]), info = paste(skill, ref))
+      }
+    }
+  }
+})
+
+test_that("the skill scripts parse", {
+  scripts <- unlist(lapply(skill_names, function(skill) {
+    grep("\\.R$", .skill_files(skill), value = TRUE)
+  }))
+  expect_gte(length(scripts), 4)
+  for (script in scripts) {
+    expect_no_error(parse(script))
+  }
+})

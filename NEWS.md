@@ -1,3 +1,6 @@
+## gDR 1.13.12 - 2026-12-11
+* add five agent skills under `inst/skills`: input, plots and tables, data manipulation, custom fit, time-course
+
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 

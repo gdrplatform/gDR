@@ -1,0 +1,16 @@
+# R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
+# This file is the only place the requirements are written down.
+r_packages:
+  gDR: ">=1.13.7"      # build_report_rmd() and the report selections; the report was rendered with this version
+  gDRplots: ">=1.1.3"  # the report templates call it; gDR does not declare it; control-mapping heatmap labels fixed
+  rmarkdown: ""        # renders the report; also needs pandoc
+  svglite: ""          # svg plots
+  BiocStyle: ""        # the report pages are rendered with it; gDR only suggests it
+
+# Where to install them from. The gDR packages are on Bioconductor from release 3.25, due in
+# April 2027; until then use Bioconductor devel (BiocManager::install(version = "devel")).
+# Release 3.24 carries versions that are too old for these skills. The newest fixes are on
+# GitHub, as gdrplatform/<package>.
+sources:
+  bioconductor: "3.25"
+  github: gdrplatform

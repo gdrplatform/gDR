@@ -1,0 +1,20 @@
+# R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
+# This file is the only place the requirements are written down.
+r_packages:
+  gDR: ">=1.13.7"       # reads an Incucyte draft run without a config file; the growth_metric, period_labels and treatment_time keys
+  gDRcore: ">=1.13.11"  # get_period_timepoints(); normalizes each well to the control of its own plate; annotates with the identifiers when no annotation package is set
+  gDRimport: ">=1.13.3" # reads .tsv exports; D300 volumes in microlitres
+  gDRutils: ">=1.13.11" # the dilution series of a top concentration above 1; a failed fit is reported as failed
+  gDRplots: ">=1.1.3"   # the incucyte templates call it, and step 2 uses its provenance tables, which carry fit_id and solver from 1.1.3; gDR does not declare it
+  summarytools: ""      # step 1's imported-data summary table; gDR only suggests it
+  svglite: ""           # step 2's svg plots, which gDR's report writes by default; only gDRplots suggests it
+  BiocStyle: ""        # the report pages are rendered with it; gDR only suggests it
+  qs2: ""               # reading and writing the objects
+
+# Where to install them from. The gDR packages are on Bioconductor from release 3.25, due in
+# April 2027; until then use Bioconductor devel (BiocManager::install(version = "devel")).
+# Release 3.24 carries versions that are too old for these skills. The newest fixes are on
+# GitHub, as gdrplatform/<package>.
+sources:
+  bioconductor: "3.25"
+  github: gdrplatform

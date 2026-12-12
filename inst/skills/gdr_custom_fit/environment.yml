@@ -1,0 +1,14 @@
+# R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
+# This file is the only place the requirements are written down.
+r_packages:
+  gDRutils: ">=1.13.11" # fit catalogue, solver registry, apply_fit() and the provenance functions; a failed fit is reported as failed
+  gDRcore: ""           # the ready-made synergy fits
+  qs2: ""               # reading and writing the objects
+
+# Where to install them from. The gDR packages are on Bioconductor from release 3.25, due in
+# April 2027; until then use Bioconductor devel (BiocManager::install(version = "devel")).
+# Release 3.24 carries versions that are too old for these skills. The newest fixes are on
+# GitHub, as gdrplatform/<package>.
+sources:
+  bioconductor: "3.25"
+  github: gdrplatform
