@@ -31,8 +31,11 @@
 #' @param instrument string with type of instrument used. \code{NULL} (default) detects
 #'   it from the first results file with \code{gDRimport::detect_file_format()}.
 #' @param cell_line_annotation optional cell line annotation, a \code{data.table} or the
-#'   path of a CSV. If \code{NULL} (default), bench data is annotated from gDRinternal or
-#'   gDRtestData, and the annotation pass uses the annotation already in the data.
+#'   path of a CSV. If \code{NULL} (default), bench data is annotated from the annotation
+#'   package set in the option \code{gDRcore.annotation_package} (for example gDRtestData)
+#'   or, without it, from the default annotation package if one is installed (see
+#'   \code{gDRcore::get_cell_line_annotation()}), and the annotation pass uses the
+#'   annotation already in the data.
 #' @param drug_annotation optional drug annotation, as \code{cell_line_annotation}.
 #' @param long_table character, file path(s) of a long table (\code{load_long_table()}).
 #' @param prism_data_path,meta_data_path character, the PRISM data and metadata files.
