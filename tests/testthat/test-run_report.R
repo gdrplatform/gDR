@@ -1132,7 +1132,7 @@ test_that("warn_misspelled_render_params reports names close to a template param
   )
   # read by a template, or far from every template parameter (read by the hooks of a deployment)
   expect_no_warning(
-    warn_misspelled_render_params(list(viz_format = "png", push_to_DSDB = TRUE, username = "u"), template)
+    warn_misspelled_render_params(list(viz_format = "png", push_to_store = TRUE, username = "u"), template)
   )
 })
 

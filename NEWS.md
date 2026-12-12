@@ -1,3 +1,6 @@
+## gDR 1.13.12 - 2026-12-12
+* remove references to internal components from the documentation
+
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 
