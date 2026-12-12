@@ -45,7 +45,7 @@ lists each repair, and `files$path` gives the copies to process from then on:
 - Raw readout is one XLSX holding **many plates** (e.g. Spark day7) → split into one CSV per
   plate in Tecan format; the plate id is in the header (cell A). Day0 is usually 1 plate/file.
 - **Placeholder/virtual barcodes** (e.g. `V-2026-05-07 …`) → replace with sensible names
-  (e.g. `MGH358.1_p1`) in all occurrences within each CSV (header line, `Plate Barcode` line,
+  (e.g. `LineA_p1`) in all occurrences within each CSV (header line, `Plate Barcode` line,
   and any virtual-barcode log line).
 - **Missing `Manifest.xlsx`** → build it: columns `Barcode`, `Duration` (0 for day0, e.g.
   168 for 7-day), `Treatment` (the `trt_*.xlsx` name, mapped 1:1 per plate), `CLID`
@@ -131,8 +131,8 @@ what needs the user's decision.
 ## Conventions — do NOT flag or "fix" these
 
 Acceptable in gDR input (leave them exactly as the experimenter provided):
-- **Drug names instead of G-numbers** (Abema, GDC-4198, Palbo).
-- **Cell line names instead of CLIDs** ("358.1 Naive") — never force-map to CLIDs.
+- **Drug names instead of G-numbers** (Abema, Palbo).
+- **Cell line names instead of CLIDs** ("MCF7 parental") — never force-map to CLIDs.
 - **All treatment files mapped 1:1 to plates**, even if layouts are identical.
 - Empty **border cells** in treatment xlsx are the correct convention (not `n/a`/`-99`).
 

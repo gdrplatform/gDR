@@ -43,7 +43,10 @@ function to reach for and what goes wrong, and you write the code.
 
 - **Packages.** Before running anything, read `environment.yml` next to this
   file. Install each package that is missing or does not meet the version
-  listed there with `install.packages()`, passing every source under `repos:`.
+  listed there with `BiocManager::install()`, from the Bioconductor release
+  named under `sources:` (the development version until it is released), or from
+  the GitHub organisation named there. The gDR packages on Bioconductor 3.24
+  and earlier are too old for this skill.
 - **One or more gDR-processed MAEs**, reachable as `.qs2` files by the time the
   operation runs. Building them is not this skill's concern, but finding them
   is: files already in this conversation come first, before anything you go
@@ -158,7 +161,7 @@ rather than giving up and writing your own.
    `data_source` values, so they are the provenance labels, not decoration:
 
    ```r
-   merge_MAE(list(AS43931 = mae1, AS44454 = mae2))   # labels AS43931, AS44454
+   merge_MAE(list(screen_A = mae1, screen_B = mae2)) # labels screen_A, screen_B
    merge_MAE(list(mae1, mae2))                       # runs; labels are 1 and 2
    ```
 
