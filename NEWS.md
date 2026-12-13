@@ -1,3 +1,6 @@
+## gDR 1.13.12 - 2026-12-13
+* make the report plots label their axes with the stored concentration unit and response label; needs gDRplots 1.1.8
+
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 
