@@ -609,7 +609,7 @@ build_report_rmd <- function(
   # 'current' points to the last rendered run, so the run to resume is named directly
   run_dir <- if (resume) {
     checkmate::assert_directory_exists(output_dir)
-    normalizePath(output_dir)
+    .link_target(output_dir)
   } else {
     env <- setup_run_environment(output_dir, verbose_mode)
     # nothing is rendered, so nothing is logged
@@ -1784,21 +1784,27 @@ create_symlink_to_current <- function(base_dir, latest_version, verbose_mode = F
   if (!grepl("^(/|[A-Za-z]:)", path)) {
     path <- file.path(getwd(), sub("^\\./", "", path))
   }
-  path
+  # tidy the spelling as normalizePath() did, but leave ".." alone: its parent may be a link
+  path <- gsub("(?<=.)/{2,}", "/", path, perl = TRUE)
+  path <- gsub("/(\\./)+", "/", path)
+  path <- sub("/\\.$", "/", path)
+  sub("(?<=[^/:])/$", "", path, perl = TRUE)
 }
 
 # The directory a link points to, as an absolute path; a relative target resolves from the folder
 # of the link. A path that is not a link is returned as an absolute path.
 #' @keywords internal
 .link_target <- function(link) {
+  # tidied first: a link spelled with a trailing slash is not read as a link
+  link <- .absolute_path(link)
   target <- Sys.readlink(link)
   if (is.na(target) || !nzchar(target)) {
-    return(.absolute_path(link))
+    return(link)
   }
   if (!grepl("^(/|[A-Za-z]:)", target)) {
-    target <- file.path(dirname(.absolute_path(link)), target)
+    target <- file.path(dirname(link), target)
   }
-  target
+  .absolute_path(target)
 }
 
 #' Format a Character Vector for RMarkdown Injection
