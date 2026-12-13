@@ -19,12 +19,16 @@ test_that("gDR imports MultiAssayExperiment, so an MAE read from a file keeps it
   expect_true("MultiAssayExperiment" %in% names(getNamespaceImports("gDR")))
 })
 
-test_that("gDR imports no deprecated gDRutils functions", {
+test_that("gDR imports no deprecated functions from the gDR packages it depends on", {
   # a deprecated function is removed later and the gDR namespace would then fail to load
-  imported <- setdiff(getNamespaceImports("gDR")[["gDRutils"]], "")
-  is_deprecated <- vapply(imported, function(f) {
-    any(grepl(".Deprecated", deparse(getExportedValue("gDRutils", f)), fixed = TRUE))
-  }, logical(1))
-  expect_length(imported, 1)
-  expect_identical(names(which(is_deprecated)), character(0))
+  # sees only direct .Deprecated() calls (not .Defunct or lifecycle) and also flags a deprecated argument
+  imports <- getNamespaceImports("gDR")
+  for (pkg in c("gDRutils", "gDRcore", "gDRimport")) {
+    imported <- unique(unlist(imports[names(imports) == pkg], use.names = FALSE))
+    expect_gt(length(imported), 0)
+    is_deprecated <- vapply(imported, function(f) {
+      any(grepl(".Deprecated", deparse(getExportedValue(pkg, f)), fixed = TRUE))
+    }, logical(1))
+    expect_false(any(is_deprecated), info = paste0(pkg, ": ", toString(imported[is_deprecated])))
+  }
 })
