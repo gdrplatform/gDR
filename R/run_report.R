@@ -636,22 +636,23 @@ build_report_rmd <- function(
   })
 
   plan <- prepare_report_steps(args, extra_render_params, run_dir, on_resolve_inputs = on_resolve_inputs)
-  # a step reads only what an earlier step writes, so the data steps of this call count as written
-  written <- .DATA_STEP_OUTPUTS[intersect(plan$rmd_files, names(.DATA_STEP_OUTPUTS))]
-  if (identical(plan$data_type, "incucyte")) {
-    written <- character(0)
-  } else if (identical(plan$data_type, "qcs")) {
-    written <- written[names(written) != "1-data_import.Rmd"]
-  }
+  data_files <- lapply(plan$rmd_files, build_data_step_file, plan = plan, run_dir = run_dir)
+  # a step reads only what an earlier step writes, so only the data steps of this call count
+  written <- unlist(data_files)
   inputs <- .STEP_INPUTS[intersect(plan$rmd_files, names(.STEP_INPUTS))]
+  if (identical(plan$data_type, "existing") && "1-data_import.Rmd" %in% plan$rmd_files) {
+    # without input arguments nothing is imported, so step 1 shows the data imported before
+    inputs <- c("1-data_import.Rmd" = "gDR_input.qs2", inputs)
+  }
   missing_inputs <- inputs[!file.exists(file.path(run_dir, "gDR_data", inputs)) & !inputs %in% written]
   if (length(missing_inputs) > 0) {
     stop(sprintf(
-      paste("%s read(s) %s, which the previous step writes and which is not in '%s' yet.",
-            "Write that step first (and render it, for qcs or Incucyte input) and write the next one",
-            "with resume = TRUE, or use run_report()."),
+      paste("%s read(s) %s, which is not in '%s' yet and which this call does not write.",
+            "Write the step that writes it first (step 1 imports only with the input arguments; for qcs",
+            "or Incucyte input, render that step) and write the next one with resume = TRUE, or use",
+            "run_report()."),
       toString(tools::file_path_sans_ext(names(missing_inputs))),
-      toString(sprintf("'gDR_data/%s'", missing_inputs)),
+      toString(sprintf("'gDR_data/%s'", unique(missing_inputs))),
       run_dir
     ))
   }
@@ -659,7 +660,9 @@ build_report_rmd <- function(
   warned_shadowed <- character(0)
   for (i in seq_along(plan$template_paths)) {
     # the templates of steps 1 and 2 only read the data written here, as in run_report()
-    run_report_data_step(plan, plan$rmd_files[[i]], run_dir)
+    if (!is.null(data_files[[i]])) {
+      run_report_data_step(plan, plan$rmd_files[[i]], run_dir)
+    }
     warned_shadowed <- write_report_step(plan, i, run_dir, warned_shadowed)
   }
 
@@ -1346,6 +1349,24 @@ run_report_data_step <- function(plan, step_file, output_dir, render = TRUE) {
     qs2::qs_save(mae, file.path(data_dir, "gDR_mae.qs2"))
   }
   invisible(NULL)
+}
+
+# The file the data step of a step writes in a build_report_rmd() call, or NULL if it writes none.
+# qcs input is imported by rendering step 1 and Incucyte input by its own templates; a resumed run
+# without input arguments imports nothing and is processed again only if gDR_mae.qs2 is missing.
+#' @keywords internal
+build_data_step_file <- function(plan, step_file, run_dir) {
+  if (!step_file %in% names(.DATA_STEP_OUTPUTS) ||
+        identical(plan$data_type, "incucyte") || uses_incucyte_templates(plan$args$rmd_template_path)) {
+    return(NULL)
+  }
+  file <- .DATA_STEP_OUTPUTS[[step_file]]
+  is_import <- identical(step_file, "1-data_import.Rmd")
+  if ((is_import && identical(plan$data_type, "qcs")) ||
+        (identical(plan$data_type, "existing") && (is_import || file.exists(file.path(run_dir, "gDR_data", file))))) {
+    return(NULL)
+  }
+  file
 }
 
 # The curves PRISM fitted to the same data (its DRC table), added to the single-agent Metrics next to
