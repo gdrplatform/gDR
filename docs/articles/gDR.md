@@ -367,8 +367,8 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.11      gDRutils_1.13.13 gDRimport_1.13.5
-#> [5] gDRcore_1.13.14  BiocStyle_2.43.0
+#> [1] kableExtra_1.4.1 gDR_1.13.12      gDRutils_1.13.15 gDRimport_1.13.5
+#> [5] gDRcore_1.13.18  BiocStyle_2.43.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] viridisLite_0.4.3           farver_2.1.2               
@@ -389,7 +389,7 @@ sessionInfo()
 #> [31] R.oo_1.27.1                 grid_4.6.2                 
 #> [33] stats4_4.6.2                scales_1.4.0               
 #> [35] gtools_3.9.5                MASS_7.3-66                
-#> [37] MultiAssayExperiment_1.41.1 SummarizedExperiment_1.45.0
+#> [37] MultiAssayExperiment_1.41.2 SummarizedExperiment_1.45.0
 #> [39] mvtnorm_1.5-0               cli_3.6.6                  
 #> [41] rmarkdown_2.32              ragg_1.6.0                 
 #> [43] generics_0.1.4              otel_0.3.0                 
