@@ -1,3 +1,6 @@
+## gDR 1.13.12 - 2026-12-13
+* fix the untreated tag call and data types in the vignette, and the fit type of a successful fit in the analysis report
+
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
 
