@@ -107,19 +107,58 @@ test_that("the headers of the PRISM report keep the labels they have, so the tab
   }
 })
 
-test_that(".assert_plots_labels stops for a gDRplots without the arguments the templates pass", {
-  check <- gDR:::.assert_plots_labels
-  mockery::stub(check, "utils::packageVersion", function(...) package_version("1.1.7"))
-  expect_error(check(), "needs gDRplots >= 1.1.8 \\(installed: 1.1.7\\)")
-  mockery::stub(check, "utils::packageVersion", function(...) package_version("1.1.8"))
-  expect_identical(check(), package_version("1.1.8"))
-  mockery::stub(check, "utils::packageVersion", function(...) package_version("1.2.0"))
-  expect_identical(check(), package_version("1.2.0"))
-  mockery::stub(check, "utils::packageVersion", function(...) stop("there is no package called 'gDRplots'"))
-  expect_error(check(), "needs gDRplots >= 1.1.8 \\(it is not installed\\)")
+test_that("the arguments that .assert_plots_labels looks for are the ones the templates pass", {
+  required <- gDR:::.PLOTS_LABELS_ARGS
+  expect_setequal(names(required), .expected_sites$fn)
+  for (i in seq_len(NROW(.expected_sites))) {
+    fn <- .expected_sites$fn[[i]]
+    expected <- if (is.na(.expected_sites$type[[i]])) "conc_unit" else c("conc_unit", "experiment_type")
+    expect_identical(required[[fn]], expected, info = fn)
+  }
+})
 
-  # the version of the check is the one the templates need
-  expect_identical(gDR:::.PLOTS_LABELS_MIN_VERSION, "1.1.8")
+test_that(".assert_plots_labels stops for a gDRplots without the arguments the templates pass", {
+  required <- list(plot_a = c("conc_unit", "experiment_type"), plot_b = "conc_unit")
+  # the check as it runs for an installed (or missing) gDRplots whose functions have the arguments `args_of`
+  check_with <- function(installed, args_of) {
+    check <- gDR:::.assert_plots_labels
+    mockery::stub(check, ".plots_installed", function() installed)
+    mockery::stub(check, ".plots_arguments", function(fn) args_of[[fn]])
+    check
+  }
+  all_there <- list(plot_a = c("dt", "conc_unit", "experiment_type"), plot_b = c("dt", "conc_unit"))
+
+  # the arguments are there
+  expect_true(check_with(TRUE, all_there)(required))
+  expect_true(check_with(TRUE, c(all_there, list(plot_c = "dt")))(required))
+
+  # none of them: the message names the arguments, the functions and what to install
+  none <- list(plot_a = "dt", plot_b = "dt")
+  expect_error(check_with(TRUE, none)(required), "version with the arguments conc_unit, experiment_type in its plot")
+  expect_error(check_with(TRUE, none)(required), "lacks conc_unit in plot_a, plot_b; experiment_type in plot_a[.]")
+  expect_error(check_with(TRUE, none)(required), "Install a gDRplots version that provides them")
+
+  # one argument of one function, and a function that gDRplots does not export
+  no_type <- list(plot_a = c("dt", "conc_unit"), plot_b = c("dt", "conc_unit"))
+  expect_error(check_with(TRUE, no_type)(required), "lacks experiment_type in plot_a[.]")
+  not_exported <- list(plot_a = all_there$plot_a)
+  expect_error(check_with(TRUE, not_exported)(required), "lacks conc_unit in plot_b[.]")
+
+  # no gDRplots at all
+  expect_error(check_with(FALSE, all_there)(required), "gDRplots is not installed. Install it from https://")
+})
+
+test_that(".assert_plots_labels reads the plot functions of the gDRplots that is installed", {
+  if (!nzchar(system.file(package = "gDRplots"))) {
+    expect_error(gDR:::.assert_plots_labels(), "gDRplots is not installed")
+  } else {
+    panel <- getExportedValue("gDRplots", "plot_dose_response_sa_qc_panel")
+    if ("conc_unit" %in% names(formals(panel))) {
+      expect_true(gDR:::.assert_plots_labels())
+    } else {
+      expect_error(gDR:::.assert_plots_labels(), "lacks conc_unit in plot_dose_response_sa_qc_panel, ")
+    }
+  }
 })
 
 test_that(".report_drug_units returns the unit table and keeps the warning of gDRutils for the report quiet", {
@@ -165,7 +204,9 @@ test_that(".report_drug_units returns the unit table and keeps the warning of gD
 })
 
 test_that("the axis label of a report plot changes only when a unit is stored for the drug", {
-  testthat::skip_if_not_installed("gDRplots", minimum_version = "1.1.8")
+  testthat::skip_if_not_installed("gDRplots")
+  qc_panel <- getExportedValue("gDRplots", "plot_dose_response_sa_qc_panel")
+  testthat::skip_if_not("conc_unit" %in% names(formals(qc_panel)), "the installed gDRplots has no conc_unit argument")
   sa_name <- gDRutils::get_supported_experiments("sa")
   se <- gDRutils::get_synthetic_data("finalMAE_small")[[sa_name]]
   metrics <- gDRutils::convert_se_assay_to_dt(se, "Metrics", unify_metadata = TRUE, merge_additional_variables = TRUE)
@@ -179,14 +220,12 @@ test_that("the axis label of a report plot changes only when a unit is stored fo
 
   # the calls of the report: the arguments are passed the way the template passes them
   report_panel <- function(object, normalization_type = "RV") {
-    gDRplots::plot_dose_response_sa_qc_panel(dt_metrics = metrics, dt_average = averaged, cl_name = cl,
-                                             d_names = drugs, normalization_type = normalization_type,
-                                             conc_unit = gDR:::.report_drug_units(object),
-                                             experiment_type = sa_name)
+    qc_panel(dt_metrics = metrics, dt_average = averaged, cl_name = cl, d_names = drugs,
+             normalization_type = normalization_type, conc_unit = gDR:::.report_drug_units(object),
+             experiment_type = sa_name)
   }
-  without_arguments <- gDRplots::plot_dose_response_sa_qc_panel(dt_metrics = metrics, dt_average = averaged,
-                                                                cl_name = cl, d_names = drugs,
-                                                                normalization_type = "RV")
+  without_arguments <- qc_panel(dt_metrics = metrics, dt_average = averaged, cl_name = cl, d_names = drugs,
+                                normalization_type = "RV")
 
   # no unit stored: the axis is the one the plot has without the arguments, micromolar
   plain <- report_panel(se)

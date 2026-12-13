@@ -58,9 +58,10 @@
 #' dependency breaks dependency resolution for everything that installs this package. Install it
 #' from \url{https://github.com/gdrplatform/gDRplots} before rendering the bundled templates, or
 #' point \code{rmd_template_path} at templates that do not need it. The bundled templates of the
-#' processing and analysis steps need gDRplots 1.1.8 or later: their plots label the concentration
-#' axes with the unit stored with the data and the response axes with the label of the normalization
-#' of the experiment type, and they stop with a message that says so when the installed version is older.
+#' processing and analysis steps need a gDRplots whose plot functions have the arguments \code{conc_unit}
+#' and \code{experiment_type}: their plots label the concentration axes with the unit stored with the data
+#' and the response axes with the label of the normalization of the experiment type. They look for the
+#' arguments, not for a version, and stop with a message that names them when the installed gDRplots lacks them.
 #'
 #' **By default, if the pipeline fails at any point, it will automatically clean up by removing the output
 #' directory it created for the run. This can be disabled for debugging.**
