@@ -80,3 +80,24 @@ test_that("the skill scripts parse", {
     expect_no_error(parse(script))
   }
 })
+
+test_that("the guide for agents names every skill and points only at the gdrplatform organisation", {
+  guide <- file.path(skills_dir, "AGENTS.md")
+  expect_true(file.exists(guide))
+  text <- readLines(guide, warn = FALSE)
+  for (skill in skill_names) {
+    expect_true(any(grepl(skill, text, fixed = TRUE)), info = skill)
+  }
+  urls <- unlist(regmatches(text, gregexpr("https?://[^ )>`\"']+", text)))
+  urls <- sub("[*.,;]+$", "", urls)
+  expect_true(all(grepl("^https://github\\.com/gdrplatform/", urls)))
+  expect_false(any(grepl("[A-Za-z0-9._-]+@[A-Za-z0-9-]+\\.[A-Za-z]+", text)))
+  refs <- unique(unlist(regmatches(text, gregexpr("\\bgDR[A-Za-z]*::[A-Za-z_.][A-Za-z0-9_.]*", text))))
+  expect_gte(length(refs), 1)
+  for (ref in refs) {
+    parts <- strsplit(ref, "::", fixed = TRUE)[[1]]
+    if (requireNamespace(parts[[1]], quietly = TRUE)) {
+      expect_true(parts[[2]] %in% getNamespaceExports(parts[[1]]), info = ref)
+    }
+  }
+})
