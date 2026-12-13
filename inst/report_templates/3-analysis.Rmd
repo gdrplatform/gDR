@@ -231,6 +231,7 @@ library(gDRutils)
 library(gDRplots)
 library(ggplot2)
 library(purrr)
+gDR:::.assert_plots_labels()
 ```
 
 # Key Output Files
@@ -398,6 +399,8 @@ response_metrics_sa_capped <-
                        experiment_name = sa_name,
                        col = "xc50",
                        capping_fold = 5)
+# the concentration unit of each drug is stored with the data; the plots label their axes with it
+sa_units <- gDR:::.report_drug_units(mae[[sa_name]])
 
 ```
 
@@ -428,6 +431,7 @@ response_metrics_combo_capped <-
                        experiment_name = combo_name,
                        col = "xc50",
                        capping_fold = 5)
+combo_units <- gDR:::.report_drug_units(mae[[combo_name]])
 
 # layout of each drug pair and cell line: matrix, cotreatment or codilution
 combo_layout <- get_combo_layout(response_data_combo)
@@ -462,7 +466,9 @@ if ({{verbose_mode}}) {
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "RV")
+                                             normalization_type = "RV",
+                                             conc_unit = sa_units,
+                                             experiment_type = sa_name)
   names(ls_curv_RV) <- vapply(names(ls_curv_RV), function(i) escape_special_characters(i), 
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -488,7 +494,9 @@ if ({{verbose_mode}}) {
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "GR")
+                                             normalization_type = "GR",
+                                             conc_unit = sa_units,
+                                             experiment_type = sa_name)
   names(ls_curv_GR) <- vapply(names(ls_curv_GR), function(i) escape_special_characters(i), 
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -701,7 +709,9 @@ ls_curv_RV <- plot_dose_response_sa_by_drugs(dt_metrics = response_metrics_sa,
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "RV")
+                                             normalization_type = "RV",
+                                             conc_unit = sa_units,
+                                             experiment_type = sa_name)
 names(ls_curv_RV) <- vapply(names(ls_curv_RV), function(i) escape_special_characters(i), 
                             FUN.VALUE = character(1), USE.NAMES = FALSE)
 
@@ -714,7 +724,9 @@ ls_curv_GR <- plot_dose_response_sa_by_drugs(dt_metrics = response_metrics_sa,
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "GR")
+                                             normalization_type = "GR",
+                                             conc_unit = sa_units,
+                                             experiment_type = sa_name)
 names(ls_curv_GR) <- vapply(names(ls_curv_GR), function(i) escape_special_characters(i), 
                             FUN.VALUE = character(1), USE.NAMES = FALSE)
 
@@ -1400,7 +1412,9 @@ if ({{verbose_mode}}) {
   ls_curv_RV <- pmap(list(cl_name = cellline_name_vec),
                      plot_dose_response_combo_panel,
                      dt_average = response_data_combo,
-                     normalization_type = "RV")
+                     normalization_type = "RV",
+                     conc_unit = combo_units,
+                     experiment_type = combo_name)
   names(ls_curv_RV) <- vapply(cellline_name_vec, function(i) escape_special_characters(i),
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -1435,7 +1449,9 @@ if ({{verbose_mode}}) {
   ls_curv_GR <- pmap(list(cl_name = cellline_name_vec),
                      plot_dose_response_combo_panel,
                      dt_average = response_data_combo,
-                     normalization_type = "GR")
+                     normalization_type = "GR",
+                     conc_unit = combo_units,
+                     experiment_type = combo_name)
   names(ls_curv_GR) <- vapply(cellline_name_vec, function(i) escape_special_characters(i),
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -1576,7 +1592,8 @@ ls_plt_RV <- pmap(tab_grid,
                   dt_excess = response_metrics_excess,
                   dt_isobolograms = response_metrics_isobolograms,
                   iso_levels = c({{{iso_levels}}}),
-                  normalization_type = "RV")
+                  normalization_type = "RV",
+                  conc_unit = combo_units)
 names(ls_plt_RV) <- ls_names
 
 ```
@@ -1589,7 +1606,8 @@ ls_plt_GR <- pmap(tab_grid,
                   dt_excess = response_metrics_excess,
                   dt_isobolograms = response_metrics_isobolograms,
                   iso_levels = c({{{iso_levels}}}),
-                  normalization_type = "GR")
+                  normalization_type = "GR",
+                  conc_unit = combo_units)
 names(ls_plt_GR) <- ls_names
 
 ```
@@ -1696,7 +1714,8 @@ ls_plt_RV <- lapply(names(get_combo_excess_field_names()), function(metric) {
                  dt_isobolograms = response_metrics_isobolograms,
                  iso_levels = c({{{iso_levels}}}),
                  metric = metric,
-                 normalization_type = "RV")
+                 normalization_type = "RV",
+                 conc_unit = combo_units)
   names(ls_plt) <- ls_names
   ls_plt
 })
@@ -1714,7 +1733,8 @@ ls_plt_GR <- lapply(names(get_combo_excess_field_names()), function(metric) {
                  dt_isobolograms = response_metrics_isobolograms,
                  iso_levels = c({{{iso_levels}}}),
                  metric = metric,
-                 normalization_type = "GR")
+                 normalization_type = "GR",
+                 conc_unit = combo_units)
   names(ls_plt) <- ls_names
   ls_plt
 })
@@ -2005,7 +2025,9 @@ codil_curves <- function(norm) {
                                                      cellline_name_vec = cls,
                                                      layout = "codilution",
                                                      ratio = s$ratio,
-                                                     normalization_type = norm))
+                                                     normalization_type = norm,
+                                                     conc_unit = combo_units,
+                                                     experiment_type = combo_name))
   })
   names(plts) <- vapply(seq_len(NROW(codil_series)), function(k) {
     escape_special_characters(sprintf("%s + %s (1:%s)", codil_series$DrugName[k], codil_series$DrugName_2[k],
@@ -2341,7 +2363,9 @@ cotrt_curves <- function(norm) {
                                                      cellline_name_vec = cls,
                                                      layout = "cotreatment",
                                                      fixed_drug = p$fixed_drug,
-                                                     normalization_type = norm))
+                                                     normalization_type = norm,
+                                                     conc_unit = combo_units,
+                                                     experiment_type = combo_name))
   })
   names(plts) <- vapply(seq_len(NROW(cotrt_pairs)), function(k) {
     escape_special_characters(sprintf("%s x %s", cotrt_pairs$DrugName[k], cotrt_pairs$DrugName_2[k]))
