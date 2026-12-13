@@ -665,7 +665,7 @@ test_that("setup_run_environment keeps a symlinked parent, so the current link k
   dir.create(root)
   root <- normalizePath(root)
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
-  # /real/runs reached through the link /via, as /gne/web is on resdev
+  # /real/runs reached through the link /via, as a web directory can be on a server
   dir.create(file.path(root, "real", "runs"), recursive = TRUE)
   file.symlink(file.path(root, "real"), file.path(root, "via"))
   via_runs <- file.path(root, "via", "runs")

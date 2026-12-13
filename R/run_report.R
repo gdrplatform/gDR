@@ -1121,7 +1121,7 @@ setup_run_environment <- function(output_dir,
     }
   }
   # absolute, as in resume mode: the templates are rendered from another working directory.
-  # Links are not resolved, so the current link keeps a symlinked parent such as /gne/web.
+  # Links are not resolved, so the current link keeps a symlinked parent, such as a web directory.
   versioned_dir <- .absolute_path(versioned_dir)
   log_dir <- file.path(versioned_dir, "logs")
 
@@ -1776,7 +1776,7 @@ create_symlink_to_current <- function(base_dir, latest_version, verbose_mode = F
 }
 
 # An absolute path, made from the working directory when relative, without resolving links:
-# normalizePath() would also replace a symlinked parent (e.g. /gne/web) with its target and
+# normalizePath() would also replace a symlinked parent (e.g. a web directory) with its target and
 # change where the links of existing reports point.
 #' @keywords internal
 .absolute_path <- function(path) {
