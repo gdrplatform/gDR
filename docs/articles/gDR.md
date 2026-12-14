@@ -367,7 +367,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.12      gDRutils_1.13.15 gDRimport_1.13.5
+#> [1] kableExtra_1.4.1 gDR_1.13.13      gDRutils_1.13.15 gDRimport_1.13.5
 #> [5] gDRcore_1.13.18  BiocStyle_2.43.0
 #> 
 #> loaded via a namespace (and not attached):

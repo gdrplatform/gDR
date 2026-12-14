@@ -1,5 +1,10 @@
 # Changelog
 
+## gDR 1.13.13 - 2026-12-14
+
+- remove the import of the deprecated gDRutils fit_curves(), which would
+  stop gDR from loading once it is removed
+
 ## gDR 1.13.12 - 2026-12-12
 
 - remove references to internal components from the documentation
