@@ -2,7 +2,7 @@
 # (packages defined in  Depends must have records in NAMESPACE)
 #' @importFrom gDRimport load_data
 #' @importFrom gDRcore merge_data
-#' @importFrom gDRutils fit_curves
+#' @importFrom gDRutils get_env_identifiers
 #' @importFrom data.table :=
 # MultiAssayExperiment is imported so that it loads with gDR: before it does, names() on an MAE
 # read from a file dispatches to the default method and stays empty for the rest of the session
