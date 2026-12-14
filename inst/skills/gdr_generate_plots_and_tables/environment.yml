@@ -1,7 +1,7 @@
 # R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
 # This file is the only place the requirements are written down.
 r_packages:
-  gDR: ">=1.13.14"     # build_report_rmd() and the sixteen report sections
+  gDR: ">=1.13.11"     # build_report_rmd() and the sixteen report sections
   gDRplots: ">=1.1.3"  # the report templates call it; gDR does not declare it
   rmarkdown: ""        # renders the report; also needs pandoc
   svglite: ""          # svg plots

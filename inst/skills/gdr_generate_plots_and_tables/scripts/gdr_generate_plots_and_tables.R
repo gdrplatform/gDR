@@ -144,7 +144,7 @@ dir.create(analysis_dir, showWarnings = FALSE, recursive = TRUE)
 
 # A new versioned run directory inside analysis_dir: v1, v2, ... with a
 # "_verbose" suffix in verbose mode, as for every gDR report. gDR makes the
-# path absolute itself without resolving links, so a symlinked parent is kept.
+# path absolute itself.
 rmd_files <- gDR::build_report_rmd(
   mae                 = normalizePath(mae_file),
   output_dir          = analysis_dir,
