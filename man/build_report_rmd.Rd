@@ -96,7 +96,8 @@ Required if using \code{special_sections} equal \code{"PRISM"}}
 Required if using \code{special_sections} equal \code{"PRISM"}}
 
 \item{output_dir}{Character. Directory in which a new versioned run directory is created, or
-with \code{resume = TRUE} the run directory to write into.}
+with \code{resume = TRUE} the run directory to write into. A relative path is made absolute from
+\code{getwd()}, which is the physical working directory.}
 
 \item{viz_format}{Character. Format for visualizations, \code{"svg"} (the default) or \code{"png"}.}
 

@@ -1,5 +1,8 @@
-## gDR 1.13.14 - 2026-12-14
+## gDR 1.13.15 - 2026-12-14
 * add five agent skills under `inst/skills`: input, plots and tables, data manipulation, custom fit, time-course
+
+## gDR 1.13.14 - 2026-12-14
+* avoid resolving a symlinked parent of output_dir in the run directory, the hook arguments and the current link
 
 ## gDR 1.13.13 - 2026-12-14
 * remove the import of the deprecated gDRutils fit_curves(), which would stop gDR from loading once it is removed

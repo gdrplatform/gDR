@@ -104,6 +104,7 @@
 #' @param metadata_columns Character. Metadata names from file pointed by \code{meta_data_path}
 #'  Required if using \code{special_sections} equal \code{"PRISM"}
 #' @param output_dir Character. Directory to store reports and output data. This is a required parameter.
+#'   A relative path is made absolute from \code{getwd()}, which is the physical working directory.
 #' @param viz_format Character. Format for visualizations, \code{"svg"} (the default) or \code{"png"}.
 #' @param rmd_template_path Character vector. One or more directories holding the RMarkdown
 #'  templates. Directories are searched in order and the first match wins, so a deployment can
@@ -193,17 +194,19 @@
 #'   caller that decided which steps to run. Default is \code{NULL} (no resolution).
 #' @param on_start Function or NULL. Hook called once the output directory exists but before any
 #'   rendering starts, e.g. to notify the user that the run began. It receives \code{output_dir}.
+#'   The run directory is passed as an absolute path; symbolic links in it are not resolved.
 #'   Errors raised by this hook abort the run. Default is \code{NULL}.
 #' @param on_before_render Function or NULL. Hook called after the data type is determined and
 #'   before any file is staged, e.g. to verify connectivity to external services. It receives
 #'   \code{data_type}. Errors raised by this hook abort the run. Default is \code{NULL}.
 #' @param on_success Function or NULL. Hook called after all steps rendered successfully, e.g. to
-#'   publish the results or notify the user. It receives \code{output_dir}. Errors raised by this
-#'   hook are caught and reported as a warning, so that a failing notification cannot discard an
-#'   otherwise successful run. Default is \code{NULL}.
+#'   publish the results or notify the user. It receives \code{output_dir}, as \code{on_start} does.
+#'   Errors raised by this hook are caught and reported as a warning, so that a failing
+#'   notification cannot discard an otherwise successful run. Default is \code{NULL}.
 #' @param on_failure Function or NULL. Hook called when the run fails, before the output directory
-#'   is cleaned up, e.g. to notify the user. It receives \code{output_dir} and \code{error_message}.
-#'   Errors raised by this hook are caught and reported as a message. Default is \code{NULL}.
+#'   is cleaned up, e.g. to notify the user. It receives \code{output_dir}, as \code{on_start}
+#'   does, and \code{error_message}. Errors raised by this hook are caught and reported as a
+#'   message. Default is \code{NULL}.
 #'
 #' @return None. The function generates reports and saves them to the specified output directory.
 #' @keywords report
@@ -525,7 +528,8 @@ run_report <- function(
 #'
 #' @inheritParams run_report
 #' @param output_dir Character. Directory in which a new versioned run directory is created, or
-#'   with \code{resume = TRUE} the run directory to write into.
+#'   with \code{resume = TRUE} the run directory to write into. A relative path is made absolute from
+#'   \code{getwd()}, which is the physical working directory.
 #' @param steps Integer vector. Steps to write, within \code{1:3}:
 #'  1: data import, 2: processing and QC, 3: analysis. Default is \code{1:3}.
 #'  If \code{mae} is provided, steps 1 and 2 are skipped.
@@ -609,7 +613,7 @@ build_report_rmd <- function(
   # 'current' points to the last rendered run, so the run to resume is named directly
   run_dir <- if (resume) {
     checkmate::assert_directory_exists(output_dir)
-    normalizePath(output_dir)
+    .link_target(output_dir)
   } else {
     env <- setup_run_environment(output_dir, verbose_mode)
     # nothing is rendered, so nothing is logged
@@ -1076,6 +1080,7 @@ resolve_path_spec <- function(path_spec) {
 #'
 #' @return A list containing the path to the versioned output directory (`output_dir`)
 #'   and file connections for stdout (`stdout_con`) and stderr (`stderr_con`).
+#'   The run directory is an absolute path; symbolic links in it are not resolved.
 #'
 #' @keywords internal
 setup_run_environment <- function(output_dir,
@@ -1096,8 +1101,8 @@ setup_run_environment <- function(output_dir,
     current_link <- file.path(output_dir, paste0("current", suffix))
 
     if (dir.exists(current_link)) {
-      # Resolve the symlink to the actual path (e.g. .../v1)
-      versioned_dir <- normalizePath(current_link)
+      # Follow the link one step (e.g. to .../v1), without resolving a symlinked parent
+      versioned_dir <- .link_target(current_link)
       message(sprintf("RESUME MODE: Using existing directory '%s' (via '%s')", versioned_dir, current_link))
     } else {
       stop(sprintf("RESUME MODE FAILED: Could not find '%s'. Cannot resume without a previous run.", current_link))
@@ -1120,8 +1125,9 @@ setup_run_environment <- function(output_dir,
       stop(sprintf(msg1, log_dir))
     }
   }
-  # absolute, as in resume mode: the templates are rendered from another working directory
-  versioned_dir <- normalizePath(versioned_dir)
+  # absolute, as in resume mode: the templates are rendered from another working directory.
+  # Links are not resolved, so the current link keeps a symlinked parent, such as a web directory.
+  versioned_dir <- .absolute_path(versioned_dir)
   log_dir <- file.path(versioned_dir, "logs")
 
   # If resuming, append to logs; otherwise overwrite/create new
@@ -1770,14 +1776,40 @@ create_symlink_to_current <- function(base_dir, latest_version, verbose_mode = F
     file.remove(current_link)
   }
   # A relative link target resolves from the folder of the link, not from the working directory,
-  # so a relative path would leave the link pointing nowhere. Make it absolute without resolving
-  # links: normalizePath() would also replace a symlinked parent (e.g. /gne/web) with its target
-  # and change where the links of existing reports point.
-  target <- path.expand(latest_version)
-  if (!grepl("^(/|[A-Za-z]:)", target)) {
-    target <- file.path(getwd(), sub("^\\./", "", target))
+  # so a relative path would leave the link pointing nowhere.
+  file.symlink(.absolute_path(latest_version), current_link)
+}
+
+# An absolute path, made from the working directory when relative, without resolving links:
+# normalizePath() would also replace a symlinked parent (e.g. a web directory) with its target and
+# change where the links of existing reports point.
+#' @keywords internal
+.absolute_path <- function(path) {
+  path <- path.expand(path)
+  if (!grepl("^(/|[A-Za-z]:)", path)) {
+    path <- file.path(getwd(), sub("^\\./", "", path))
   }
-  file.symlink(target, current_link)
+  # tidy the spelling as normalizePath() did, but leave ".." alone: its parent may be a link
+  path <- gsub("(?<=.)/{2,}", "/", path, perl = TRUE)
+  path <- gsub("/(\\./)+", "/", path)
+  path <- sub("/\\.$", "/", path)
+  sub("(?<=[^/:])/$", "", path, perl = TRUE)
+}
+
+# The directory a link points to, as an absolute path; a relative target resolves from the folder
+# of the link. A path that is not a link is returned as an absolute path.
+#' @keywords internal
+.link_target <- function(link) {
+  # tidied first: a link spelled with a trailing slash is not read as a link
+  link <- .absolute_path(link)
+  target <- Sys.readlink(link)
+  if (is.na(target) || !nzchar(target)) {
+    return(link)
+  }
+  if (!grepl("^(/|[A-Za-z]:)", target)) {
+    target <- file.path(dirname(link), target)
+  }
+  .absolute_path(target)
 }
 
 #' Format a Character Vector for RMarkdown Injection
