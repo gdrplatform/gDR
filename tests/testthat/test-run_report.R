@@ -1092,6 +1092,7 @@ test_that("build_report_rmd writes the same .Rmd files as run_report", {
     expected <- stats::setNames(lapply(expected, readLines), basename(expected))
 
     # resume writes into the directory run_report() used, so the paths in the documents match
+    local_mocked_bindings(run_report_data_step = function(...) NULL)
     rmd <- do.call(
       build_report_rmd,
       c(list(output_dir = file.path(out, "current"), rmd_template_path = templates, resume = TRUE), cases[[case]])
@@ -1107,6 +1108,7 @@ test_that("build_report_rmd writes into a new run directory and renders nothing"
   withr::defer(unlink(template_dir, recursive = TRUE))
   long_table <- withr::local_tempfile(fileext = ".csv")
   writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
+  local_mocked_bindings(run_report_data_step = function(...) NULL)
 
   rmd <- build_report_rmd(long_table = long_table, output_dir = out, rmd_template_path = template_dir, steps = 1)
   expect_named(rmd, "1-data_import")
@@ -1121,14 +1123,134 @@ test_that("build_report_rmd refuses a step whose input the previous step has not
   out <- withr::local_tempdir()
   template_dir <- .setup_dummy_templates()
   withr::defer(unlink(template_dir, recursive = TRUE))
-  long_table <- withr::local_tempfile(fileext = ".csv")
-  writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
+  data_step <- mockery::mock(NULL, cycle = TRUE)
+  local_mocked_bindings(run_report_data_step = data_step)
 
+  # qcs input is imported by rendering step 1; the processing of step 2 would write gDR_mae.qs2
   expect_error(
-    build_report_rmd(long_table = long_table, output_dir = out, rmd_template_path = template_dir),
-    "2-processing_and_QC, 3-analysis read\\(s\\) 'gDR_data/gDR_input.qs2', 'gDR_data/gDR_mae.qs2'"
+    build_report_rmd(qcs_id = "Q1", output_dir = out, rmd_template_path = template_dir,
+                     extra_render_params = list(extra_sections_import = "import")),
+    "^2-processing_and_QC read\\(s\\) 'gDR_data/gDR_input.qs2', which"
   )
   expect_false(dir.exists(file.path(out, "v1")))
+
+  # only the data steps of the same call write what a step reads
+  long_table <- withr::local_tempfile(fileext = ".csv")
+  writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
+  expect_error(
+    build_report_rmd(long_table = long_table, output_dir = out, rmd_template_path = template_dir, steps = 2:3),
+    "^2-processing_and_QC read\\(s\\) 'gDR_data/gDR_input.qs2', which"
+  )
+  expect_false(dir.exists(file.path(out, "v1")))
+  expect_error(
+    build_report_rmd(long_table = long_table, output_dir = out, rmd_template_path = template_dir, steps = 3),
+    "^3-analysis read\\(s\\) 'gDR_data/gDR_mae.qs2', which"
+  )
+  expect_false(dir.exists(file.path(out, "v1")))
+  mockery::expect_called(data_step, 0)
+})
+
+test_that("build_report_rmd leaves the data of a resumed Incucyte run to its templates", {
+  out <- withr::local_tempdir()
+  templates <- system.file("report_templates", "incucyte", package = "gDR")
+  inputs <- file.path(withr::local_tempdir(), c("manifest.xlsx", "treatment.xlsx", "results.xlsx"))
+  file.create(inputs)
+  data_step <- mockery::mock(NULL, cycle = TRUE)
+  local_mocked_bindings(
+    run_report_data_step = data_step,
+    prepare_dynamic_render_params = function(...) list()
+  )
+
+  rmd <- build_report_rmd(manifest = inputs[[1]], treatment = inputs[[2]], raw_data = inputs[[3]],
+                          output_dir = out, rmd_template_path = templates, steps = 1)
+  run_dir <- dirname(rmd[[1]])
+  # what rendering step 1 writes
+  qs2::qs_save(data.table::data.table(), file.path(run_dir, "gDR_data", "gDR_input.qs2"))
+
+  # without a manifest only the templates mark the run as Incucyte; its step 2 writes gDR_mae.qs2
+  expect_error(
+    build_report_rmd(output_dir = run_dir, rmd_template_path = templates, steps = 2:3, resume = TRUE),
+    "^3-analysis read\\(s\\) 'gDR_data/gDR_mae.qs2', which"
+  )
+  expect_false(file.exists(file.path(run_dir, "gDR_data", "gDR_mae.qs2")))
+  mockery::expect_called(data_step, 0)
+})
+
+test_that("build_report_rmd writes the data that the templates of steps 1 and 2 read", {
+  out <- withr::local_tempdir()
+  template_dir <- .setup_dummy_templates()
+  withr::defer(unlink(template_dir, recursive = TRUE))
+  long_table <- withr::local_tempfile(fileext = ".csv")
+  writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
+  mae <- gDRutils::get_synthetic_data("finalMAE_combo_2dose_nonoise.qs2")
+  local_mocked_bindings(
+    import_data = function(...) data.table::data.table(x = 1:3),
+    prepare_dynamic_render_params = function(...) list()
+  )
+  pipeline <- mockery::mock(mae, cycle = TRUE)
+  local_mocked_bindings(runDrugResponseProcessingPipeline = pipeline, .package = "gDRcore")
+
+  rmd <- build_report_rmd(long_table = long_table, output_dir = out, rmd_template_path = template_dir)
+  expect_named(rmd, c("1-data_import", "2-processing_and_QC", "3-analysis"))
+  run_dir <- dirname(rmd[[1]])
+  imported <- qs2::qs_read(file.path(run_dir, "gDR_data", "gDR_input.qs2"))
+  expect_equal(imported, data.table::data.table(x = 1:3))
+  # step 2 processes what step 1 wrote in the same call
+  mockery::expect_called(pipeline, 1)
+  expect_equal(mockery::mock_args(pipeline)[[1]][[1]], imported)
+  expect_true(file.exists(file.path(run_dir, "gDR_data", "gDR_mae.qs2")))
+
+  # the next step of a run directory, as run_report() would write it
+  unlink(file.path(run_dir, "gDR_data", "gDR_mae.qs2"))
+  build_report_rmd(output_dir = run_dir, rmd_template_path = template_dir, steps = 2, resume = TRUE)
+  expect_true(file.exists(file.path(run_dir, "gDR_data", "gDR_mae.qs2")))
+})
+
+test_that("build_report_rmd with resume and no inputs writes the steps from the data of the run directory", {
+  run_dir <- withr::local_tempdir()
+  template_dir <- .setup_dummy_templates()
+  withr::defer(unlink(template_dir, recursive = TRUE))
+  dir.create(file.path(run_dir, "gDR_data"))
+  qs2::qs_save(data.table::data.table(x = 1), file.path(run_dir, "gDR_data", "gDR_input.qs2"))
+  qs2::qs_save(list(), file.path(run_dir, "gDR_data", "gDR_mae.qs2"))
+  data_step <- mockery::mock(NULL, cycle = TRUE)
+  local_mocked_bindings(
+    run_report_data_step = data_step,
+    prepare_dynamic_render_params = function(...) list()
+  )
+
+  rmd <- build_report_rmd(output_dir = run_dir, rmd_template_path = template_dir, resume = TRUE)
+  expect_named(rmd, c("1-data_import", "2-processing_and_QC", "3-analysis"))
+  expect_true(all(file.exists(rmd)))
+  mockery::expect_called(data_step, 0)
+
+  # step 1 does not import without inputs
+  unlink(file.path(run_dir, "gDR_data", "gDR_input.qs2"))
+  expect_error(
+    build_report_rmd(output_dir = run_dir, rmd_template_path = template_dir, steps = 1, resume = TRUE),
+    "^1-data_import read\\(s\\) 'gDR_data/gDR_input.qs2', which"
+  )
+  expect_true(dir.exists(run_dir))
+  mockery::expect_called(data_step, 0)
+})
+
+test_that("build_report_rmd with resume and no inputs leaves an existing gDR_mae.qs2 untouched", {
+  run_dir <- withr::local_tempdir()
+  template_dir <- .setup_dummy_templates()
+  withr::defer(unlink(template_dir, recursive = TRUE))
+  dir.create(file.path(run_dir, "gDR_data"))
+  qs2::qs_save(data.table::data.table(x = 1), file.path(run_dir, "gDR_data", "gDR_input.qs2"))
+  # stands for an earlier result that processing the data again would replace
+  mae_file <- file.path(run_dir, "gDR_data", "gDR_mae.qs2")
+  qs2::qs_save(list(kept = TRUE), mae_file)
+  pipeline <- mockery::mock(gDRutils::get_synthetic_data("finalMAE_combo_2dose_nonoise.qs2"), cycle = TRUE)
+  local_mocked_bindings(prepare_dynamic_render_params = function(...) list())
+  local_mocked_bindings(runDrugResponseProcessingPipeline = pipeline, .package = "gDRcore")
+
+  rmd <- build_report_rmd(output_dir = run_dir, rmd_template_path = template_dir, steps = 2:3, resume = TRUE)
+  expect_named(rmd, c("2-processing_and_QC", "3-analysis"))
+  mockery::expect_called(pipeline, 0)
+  expect_equal(qs2::qs_read(mae_file), list(kept = TRUE))
 })
 
 test_that("build_report_rmd with resume writes the next step into the given run directory", {
@@ -1137,7 +1259,10 @@ test_that("build_report_rmd with resume writes the next step into the given run 
   withr::defer(unlink(template_dir, recursive = TRUE))
   long_table <- withr::local_tempfile(fileext = ".csv")
   writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
-  local_mocked_bindings(prepare_dynamic_render_params = function(...) list())
+  local_mocked_bindings(
+    prepare_dynamic_render_params = function(...) list(),
+    run_report_data_step = function(...) NULL
+  )
 
   rmd <- build_report_rmd(long_table = long_table, output_dir = out, rmd_template_path = template_dir, steps = 1)
   run_dir <- dirname(rmd[[1]])
@@ -1191,6 +1316,7 @@ test_that("build_report_rmd uses the templates shipped with gDR by default", {
   out_explicit <- withr::local_tempdir()
   long_table <- withr::local_tempfile(fileext = ".csv")
   writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
+  local_mocked_bindings(run_report_data_step = function(...) NULL)
 
   rmd_default <- build_report_rmd(long_table = long_table, output_dir = out_default, steps = 1)
   rmd_explicit <- build_report_rmd(
@@ -1245,6 +1371,7 @@ test_that("build_report_rmd warns about a misspelled entry of extra_render_param
   out <- withr::local_tempdir()
   long_table <- withr::local_tempfile(fileext = ".csv")
   writeLines("Gnumber,clid,Duration,Concentration,ReadoutValue", long_table)
+  local_mocked_bindings(run_report_data_step = function(...) NULL)
 
   expect_warning(
     build_report_rmd(

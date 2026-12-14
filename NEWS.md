@@ -1,3 +1,7 @@
+## gDR 1.13.15 - 2026-12-14
+* fix `build_report_rmd()` writing steps 1 and 2 without the data their templates read
+* make `build_report_rmd()` import and process the data of steps 1 and 2 itself, as `run_report()` does
+
 ## gDR 1.13.14 - 2026-12-14
 * avoid resolving a symlinked parent of output_dir in the run directory, the hook arguments and the current link
 

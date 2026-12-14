@@ -192,19 +192,32 @@ named after the steps (e.g. \code{"3-analysis"}).
 }
 \description{
 Does everything \code{run_report()} does up to the render call: it creates the versioned
-output directory, stages and validates the inputs, and writes the parameterised \code{.Rmd} of
-each requested step into that directory. The documents are self-contained, so rendering one
-with \code{rmarkdown::render()} gives the same report as \code{run_report()}. Use it to inspect
-or edit a report before a long render, or to render it elsewhere.
+output directory, stages and validates the inputs, writes the data of steps 1 and 2
+(\code{gDR_data/gDR_input.qs2}, \code{gDR_data/gDR_mae.qs2}) as \code{run_report()} does, and
+writes the parameterised \code{.Rmd} of each requested step into that directory. The documents
+are self-contained, so rendering one with \code{rmarkdown::render()} gives the same report as
+\code{run_report()}. Use it to inspect or edit a report before rendering it, or to render it
+elsewhere.
 }
 \details{
 Only steps 1 to 3 are written. The publication step publishes when it is rendered, and the
 checks that guard it belong to the caller that runs it, so it is left to \code{run_report()}.
 
-The parameters of a step are partly read from the data that rendering the previous step
-writes, so a step is written only once that data is in the run directory. Write and render
-one step at a time, passing the run directory with \code{resume = TRUE} for the next one, or
-use \code{run_report()}. An \code{mae} input needs only step 3 and is written in one call.
+Steps 1 and 2 import and process the data, so a call with them takes as long as these steps of
+\code{run_report()}; their messages go to the console. If the call fails, the run directory it
+created is removed, with the data already written in it. With \code{resume = TRUE} the run
+directory is kept.
+
+The parameters of a step are partly read from the data the previous step writes, so a step is
+written only once that data is in the run directory or written in the same call. An \code{mae}
+input needs only step 3 and is written in one call, and so are the steps of the other inputs
+given as arguments, except qcs and Incucyte input. Their data is written by rendering the
+previous step: write and render one step at a time, passing the run directory with
+\code{resume = TRUE} for the next one, or use \code{run_report()}.
+
+With \code{resume = TRUE} and no input arguments, the data in the run directory is kept: step 1
+is written only when \code{gDR_input.qs2} is there, and step 2 processes it only when
+\code{gDR_mae.qs2} is missing.
 }
 \examples{
 
@@ -215,12 +228,20 @@ rmd <- build_report_rmd(
 )
 rmarkdown::render(rmd[["3-analysis"]])
 
-# one step at a time
+# steps 1 to 3, rendered in order
 rmd <- build_report_rmd(long_table = "path/to/long_table.csv", output_dir = "~/test_report",
-                        rmd_template_path = "path/to/report_templates", steps = 1)
+                        rmd_template_path = "path/to/report_templates")
+for (f in rmd) rmarkdown::render(f)
+
+# one step at a time, as for qcs and Incucyte input
+templates <- system.file("report_templates", "incucyte", package = "gDR")
+rmd <- build_report_rmd(manifest = "path/to/manifest.xlsx", treatment = "path/to/treatment.xlsx",
+                        raw_data = "path/to/raw_data.xlsx", output_dir = "~/test_report_incucyte",
+                        rmd_template_path = templates, steps = 1)
 rmarkdown::render(rmd[["1-data_import"]])
-rmd <- build_report_rmd(output_dir = dirname(rmd[[1]]), rmd_template_path = "path/to/report_templates",
+rmd <- build_report_rmd(output_dir = dirname(rmd[[1]]), rmd_template_path = templates,
                         steps = 2, resume = TRUE)
+rmarkdown::render(rmd[["2-processing_and_QC"]])
 }
 }
 \keyword{report}
