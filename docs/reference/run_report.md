@@ -153,7 +153,9 @@ run_report(
 - output_dir:
 
   Character. Directory to store reports and output data. This is a
-  required parameter.
+  required parameter. A relative path is made absolute from
+  [`getwd()`](https://rdrr.io/r/base/getwd.html), which is the physical
+  working directory.
 
 - viz_format:
 
@@ -316,8 +318,9 @@ run_report(
 
   Function or NULL. Hook called once the output directory exists but
   before any rendering starts, e.g. to notify the user that the run
-  began. It receives `output_dir`. Errors raised by this hook abort the
-  run. Default is `NULL`.
+  began. It receives `output_dir`. The run directory is passed as an
+  absolute path; symbolic links in it are not resolved. Errors raised by
+  this hook abort the run. Default is `NULL`.
 
 - on_before_render:
 
@@ -330,16 +333,16 @@ run_report(
 
   Function or NULL. Hook called after all steps rendered successfully,
   e.g. to publish the results or notify the user. It receives
-  `output_dir`. Errors raised by this hook are caught and reported as a
-  warning, so that a failing notification cannot discard an otherwise
-  successful run. Default is `NULL`.
+  `output_dir`, as `on_start` does. Errors raised by this hook are
+  caught and reported as a warning, so that a failing notification
+  cannot discard an otherwise successful run. Default is `NULL`.
 
 - on_failure:
 
   Function or NULL. Hook called when the run fails, before the output
   directory is cleaned up, e.g. to notify the user. It receives
-  `output_dir` and `error_message`. Errors raised by this hook are
-  caught and reported as a message. Default is `NULL`.
+  `output_dir`, as `on_start` does, and `error_message`. Errors raised
+  by this hook are caught and reported as a message. Default is `NULL`.
 
 ## Value
 

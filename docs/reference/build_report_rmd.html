@@ -15,7 +15,7 @@ or edit a report before a long render, or to render it elsewhere."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -179,7 +179,8 @@ Required if using <code>special_sections</code> equal <code>"PRISM"</code></p></
 
 <dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
 <dd><p>Character. Directory in which a new versioned run directory is created, or
-with <code>resume = TRUE</code> the run directory to write into.</p></dd>
+with <code>resume = TRUE</code> the run directory to write into. A relative path is made absolute from
+<code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">getwd()</a></code>, which is the physical working directory.</p></dd>
 
 
 <dt id="arg-viz-format">viz_format<a class="anchor" aria-label="anchor" href="#arg-viz-format"></a></dt>

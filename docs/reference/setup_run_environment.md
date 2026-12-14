@@ -29,4 +29,5 @@ setup_run_environment(output_dir, verbose_mode = FALSE, resume = FALSE)
 
 A list containing the path to the versioned output directory
 (`output_dir`) and file connections for stdout (`stdout_con`) and stderr
-(`stderr_con`).
+(`stderr_con`). The run directory is an absolute path; symbolic links in
+it are not resolved.

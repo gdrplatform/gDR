@@ -15,7 +15,7 @@ object or a path to a .qs2 file containing an MAE object."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -184,7 +184,8 @@ Required if using <code>special_sections</code> equal <code>"PRISM"</code></p></
 
 
 <dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
-<dd><p>Character. Directory to store reports and output data. This is a required parameter.</p></dd>
+<dd><p>Character. Directory to store reports and output data. This is a required parameter.
+A relative path is made absolute from <code><a href="https://rdrr.io/r/base/getwd.html" class="external-link">getwd()</a></code>, which is the physical working directory.</p></dd>
 
 
 <dt id="arg-viz-format">viz_format<a class="anchor" aria-label="anchor" href="#arg-viz-format"></a></dt>
@@ -319,6 +320,7 @@ caller that decided which steps to run. Default is <code>NULL</code> (no resolut
 <dt id="arg-on-start">on_start<a class="anchor" aria-label="anchor" href="#arg-on-start"></a></dt>
 <dd><p>Function or NULL. Hook called once the output directory exists but before any
 rendering starts, e.g. to notify the user that the run began. It receives <code>output_dir</code>.
+The run directory is passed as an absolute path; symbolic links in it are not resolved.
 Errors raised by this hook abort the run. Default is <code>NULL</code>.</p></dd>
 
 
@@ -330,15 +332,16 @@ before any file is staged, e.g. to verify connectivity to external services. It 
 
 <dt id="arg-on-success">on_success<a class="anchor" aria-label="anchor" href="#arg-on-success"></a></dt>
 <dd><p>Function or NULL. Hook called after all steps rendered successfully, e.g. to
-publish the results or notify the user. It receives <code>output_dir</code>. Errors raised by this
-hook are caught and reported as a warning, so that a failing notification cannot discard an
-otherwise successful run. Default is <code>NULL</code>.</p></dd>
+publish the results or notify the user. It receives <code>output_dir</code>, as <code>on_start</code> does.
+Errors raised by this hook are caught and reported as a warning, so that a failing
+notification cannot discard an otherwise successful run. Default is <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-on-failure">on_failure<a class="anchor" aria-label="anchor" href="#arg-on-failure"></a></dt>
 <dd><p>Function or NULL. Hook called when the run fails, before the output directory
-is cleaned up, e.g. to notify the user. It receives <code>output_dir</code> and <code>error_message</code>.
-Errors raised by this hook are caught and reported as a message. Default is <code>NULL</code>.</p></dd>
+is cleaned up, e.g. to notify the user. It receives <code>output_dir</code>, as <code>on_start</code>
+does, and <code>error_message</code>. Errors raised by this hook are caught and reported as a
+message. Default is <code>NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

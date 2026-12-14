@@ -152,7 +152,10 @@ build_report_rmd(
 - output_dir:
 
   Character. Directory in which a new versioned run directory is
-  created, or with `resume = TRUE` the run directory to write into.
+  created, or with `resume = TRUE` the run directory to write into. A
+  relative path is made absolute from
+  [`getwd()`](https://rdrr.io/r/base/getwd.html), which is the physical
+  working directory.
 
 - viz_format:
 
