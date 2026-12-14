@@ -42,9 +42,10 @@ lists each repair, and `files$path` gives the copies to process from then on:
 **B. Prep steps — you perform them, following conventions, with confirmation, on copies of the files:**
 - `stage` with type `pre_d300` (only `.tdd` + raw, no templates) → `gDRimport::import_D300(<tdd>, dest, day0=TRUE)`
   to generate `trt_P*.xlsx` (+ `trt_day0.xlsx`). One `.tdd` per call if there are several.
-- Raw readout is one XLSX holding **many plates** (e.g. Spark day7) → split into one CSV per
-  plate in Tecan format; the plate id is in the header (cell A). Day0 is usually 1 plate/file.
-- **Placeholder/virtual barcodes** (e.g. `V-2026-05-07 …`) → replace with sensible names
+- Raw readout is one XLSX holding **many plates** (e.g. every plate of one read) → split into
+  one CSV per plate in Tecan format; the plate id is in the header (cell A). Day0 is usually
+  1 plate/file.
+- **Placeholder/virtual barcodes** (e.g. `V-<date> …`) → replace with sensible names
   (e.g. `LineA_p1`) in all occurrences within each CSV (header line, `Plate Barcode` line,
   and any virtual-barcode log line).
 - **Missing `Manifest.xlsx`** → build it: columns `Barcode`, `Duration` (0 for day0, e.g.
@@ -131,7 +132,7 @@ what needs the user's decision.
 ## Conventions — do NOT flag or "fix" these
 
 Acceptable in gDR input (leave them exactly as the experimenter provided):
-- **Drug names instead of G-numbers** (Abema, Palbo).
+- **Drug names instead of G-numbers** (DrugA, DrugB).
 - **Cell line names instead of CLIDs** ("MCF7 parental") — never force-map to CLIDs.
 - **All treatment files mapped 1:1 to plates**, even if layouts are identical.
 - Empty **border cells** in treatment xlsx are the correct convention (not `n/a`/`-99`).

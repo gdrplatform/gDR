@@ -200,7 +200,7 @@ rather than giving up and writing your own.
 
 6. **`set_unique_*` does not separate by source — it is for a different
    collision.** `set_unique_cl_names(se)` rewrites `CellLineName` to
-   `"HCC827 (CL1234)"` when two *different* cell lines share a display name. It
+   `"LineA (CL00001)"` when two *different* cell lines share a display name. It
    never touches `clid`, it knows nothing about which dataset a column came
    from, and on a screen with no duplicate names it changes nothing at all.
    Reaching for it to keep screens apart gives no error
