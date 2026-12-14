@@ -16,6 +16,7 @@ setup_run_environment(output_dir, verbose_mode = FALSE, resume = FALSE)
 \value{
 A list containing the path to the versioned output directory (\code{output_dir})
 and file connections for stdout (\code{stdout_con}) and stderr (\code{stderr_con}).
+The run directory is an absolute path; symbolic links in it are not resolved.
 }
 \description{
 Creates a versioned output directory and prepares log files for the pipeline run.

@@ -659,6 +659,89 @@ test_that("setup_run_environment returns an absolute directory for a relative ou
   expect_true(startsWith(env$output_dir, "/"))
 })
 
+test_that("setup_run_environment keeps a symlinked parent, so the current link keeps it too", {
+  skip_on_os("windows")
+  root <- tempfile("run_env_link_")
+  dir.create(root)
+  root <- normalizePath(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  # /real/runs reached through the link /via, as a web directory can be on a server
+  dir.create(file.path(root, "real", "runs"), recursive = TRUE)
+  file.symlink(file.path(root, "real"), file.path(root, "via"))
+  via_runs <- file.path(root, "via", "runs")
+
+  env <- gDR:::setup_run_environment(via_runs)
+  close(env$stdout_con)
+  close(env$stderr_con)
+  expect_equal(env$output_dir, file.path(via_runs, "v1"))
+
+  # what run_report() then does with it
+  create_symlink_to_current(dirname(env$output_dir), env$output_dir)
+  expect_equal(Sys.readlink(file.path(via_runs, "current")), file.path(via_runs, "v1"))
+
+  # resuming follows the link without resolving the parent, and relinks to the same path
+  env_resume <- gDR:::setup_run_environment(via_runs, resume = TRUE)
+  close(env_resume$stdout_con)
+  close(env_resume$stderr_con)
+  expect_equal(env_resume$output_dir, file.path(via_runs, "v1"))
+  create_symlink_to_current(dirname(env_resume$output_dir), env_resume$output_dir)
+  expect_equal(Sys.readlink(file.path(via_runs, "current")), file.path(via_runs, "v1"))
+
+  # a relative link target, as left by older runs, resolves from the folder of the link
+  unlink(file.path(via_runs, "current"))
+  file.symlink("v1", file.path(via_runs, "current"))
+  env_rel <- gDR:::setup_run_environment(via_runs, resume = TRUE)
+  close(env_rel$stdout_con)
+  close(env_rel$stderr_con)
+  expect_equal(env_rel$output_dir, file.path(via_runs, "v1"))
+  # also when the link is spelled with a trailing slash
+  expect_equal(gDR:::.link_target(paste0(file.path(via_runs, "current"), "/")), file.path(via_runs, "v1"))
+})
+
+test_that("setup_run_environment tidies the spelling of output_dir without resolving links", {
+  skip_on_os("windows")
+  root <- tempfile("run_env_tidy_")
+  dir.create(file.path(root, "work"), recursive = TRUE)
+  root <- normalizePath(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+
+  # a trailing slash, as left by tab completion
+  env <- gDR:::setup_run_environment(paste0(file.path(root, "runs"), "/"))
+  close(env$stdout_con)
+  close(env$stderr_con)
+  expect_equal(env$output_dir, file.path(root, "runs", "v1"))
+
+  # relative paths become absolute from the working directory; ".." is kept, its parent may be a link
+  withr::local_dir(file.path(root, "work"))
+  env_up <- gDR:::setup_run_environment("../reports")
+  close(env_up$stdout_con)
+  close(env_up$stderr_con)
+  expect_equal(env_up$output_dir, file.path(getwd(), "..", "reports", "v1"))
+  env_dot <- gDR:::setup_run_environment("./runs")
+  close(env_dot$stdout_con)
+  close(env_dot$stderr_con)
+  expect_equal(env_dot$output_dir, file.path(getwd(), "runs", "v1"))
+
+  expect_equal(gDR:::.absolute_path("/a//b///c/"), "/a/b/c")
+  expect_equal(gDR:::.absolute_path("/a/./b/."), "/a/b")
+  expect_equal(gDR:::.absolute_path("/"), "/")
+  expect_equal(gDR:::.absolute_path("//srv/share/x/"), "//srv/share/x")
+})
+
+test_that("setup_run_environment resumes in a current directory that is not a link", {
+  skip_on_os("windows")
+  root <- tempfile("run_env_dir_")
+  dir.create(file.path(root, "current"), recursive = TRUE)
+  root <- normalizePath(root)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+
+  expect_equal(gDR:::.link_target(file.path(root, "current")), file.path(root, "current"))
+  env <- gDR:::setup_run_environment(root, resume = TRUE)
+  close(env$stdout_con)
+  close(env$stderr_con)
+  expect_equal(env$output_dir, file.path(root, "current"))
+})
+
 test_that("validate_and_prepare_inputs handles long_table input", {
   val_func <- gDR:::validate_and_prepare_inputs
 
@@ -1192,7 +1275,7 @@ test_that("build_report_rmd with resume writes the next step into the given run 
   # what rendering step 1 writes
   qs2::qs_save(data.table::data.table(), file.path(run_dir, "gDR_data", "gDR_input.qs2"))
   rmd2 <- build_report_rmd(output_dir = run_dir, rmd_template_path = template_dir, steps = 2, resume = TRUE)
-  expect_equal(rmd2, c("2-processing_and_QC" = file.path(normalizePath(run_dir), "2-processing_and_QC.Rmd")))
+  expect_equal(rmd2, c("2-processing_and_QC" = file.path(run_dir, "2-processing_and_QC.Rmd")))
   expect_length(list.dirs(out, recursive = FALSE), 1)
 
   expect_error(
@@ -1258,7 +1341,7 @@ test_that("warn_misspelled_render_params reports names close to a template param
   )
   # read by a template, or far from every template parameter (read by the hooks of a deployment)
   expect_no_warning(
-    warn_misspelled_render_params(list(viz_format = "png", push_to_DSDB = TRUE, username = "u"), template)
+    warn_misspelled_render_params(list(viz_format = "png", push_to_store = TRUE, username = "u"), template)
   )
 })
 
