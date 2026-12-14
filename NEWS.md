@@ -1,5 +1,9 @@
-## gDR 1.13.12 - 2026-12-11
+## gDR 1.13.13 - 2026-12-14
 * remove the import of the deprecated gDRutils fit_curves(), which would stop gDR from loading once it is removed
+
+## gDR 1.13.12 - 2026-12-12
+* remove references to internal components from the documentation
+* change the expansion of gDR in the PRISM import text of the report template to Generalized Drug Response
 
 ## gDR 1.13.11 - 2026-12-11
 * change the metrics heatmaps and reference isobolograms of the analysis report to show only pairs with an isobologram
