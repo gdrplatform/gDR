@@ -35,7 +35,7 @@ project_name <- ""
 #   template_files : treatment templates      (.xlsx), one or more
 #   results_files  : raw plate readings       (.xlsx, .tsv or .csv), one or more
 #
-# All of them are copied into <project_dir>/raw_data/ before loading, so the
+# gDR::run_report() copies all of them into the run folder's raw_data/, so the
 # output folder is self-contained and the run can be reproduced from it.
 manifest_file  <- ""
 template_files <- c()
@@ -57,11 +57,8 @@ output_dir <- "."
 # -----------------------------------------------------------------------------
 
 suppressPackageStartupMessages({
-  library(gDRimport)
-  library(gDRcore)
   library(gDRutils)
   library(data.table)
-  library(qs2)
   library(MultiAssayExperiment)
 })
 
@@ -76,16 +73,7 @@ suppressPackageStartupMessages({
 }
 .report_loaded(c("gDR", "gDRimport", "gDRcore", "gDRutils"))
 
-# gDR::run_report() runs the import and the processing whether or not it
-# renders (render_steps), and that is the route this script takes.
-if (!"render_steps" %in% names(formals(gDR::run_report))) {
-  stop("This gDR has no run_report(render_steps = ); found gDR ",
-       utils::packageVersion("gDR"), ".", call. = FALSE)
-}
-
-# Column names are configuration in gDR, not constants. Resolve them rather
-# than hardcoding: "Barcode" is right today and that is not a guarantee.
-
+# Experiment names are gDR configuration; resolve them rather than hardcoding.
 sa_name    <- get_supported_experiments("sa")
 combo_name <- get_supported_experiments("combo")
 
@@ -195,11 +183,6 @@ check_role_ext(manifest_file,  "manifest")
 check_role_ext(template_files, "template")
 check_role_ext(results_files,  "raw")
 
-# gDR::run_report() links "current" to the run folder with the path it is given, and a relative
-# link target resolves from the link's own folder, so a relative output_dir (the default ".")
-# leaves "current" pointing nowhere. Hand it an absolute path.
-dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
-output_dir <- normalizePath(output_dir, mustWork = TRUE)
 project_dir <- file.path(output_dir, paste0("gDR_processing_", project_name))
 dir.create(project_dir, showWarnings = FALSE, recursive = TRUE)
 
@@ -255,7 +238,7 @@ message("Experiments identified: ",
 
 
 # -----------------------------------------------------------------------------
-# 5. SAVE AND REPORT
+# 5. REPORT
 # -----------------------------------------------------------------------------
 
 
@@ -282,8 +265,7 @@ for (e in names(mae)) {
       "assays: ", toString(SummarizedExperiment::assayNames(se)), "\n", sep = "")
 }
 
-# Whether GR metrics are available decides what can be plotted downstream, and
-# it depends on Day-0 plates being present in the input.
+# Whether GR metrics are available decides what can be plotted downstream.
 gr_present <- FALSE
 for (e in names(mae)) {
   an <- SummarizedExperiment::assayNames(mae[[e]])
@@ -296,7 +278,7 @@ for (e in names(mae)) {
   }
 }
 cat("GR metrics   : ", if (gr_present) "present" else
-    "absent (no Day-0 data — downstream plots are RV only)", "\n", sep = "")
+    "absent (downstream plots are RV only)", "\n", sep = "")
 cat("Raw inputs   : ", file.path(run_dir, "raw_data"), "\n", sep = "")
 reports <- list.files(run_dir, pattern = "^[12]-.*[.]html$", full.names = TRUE)
 cat("Report pages : ", if (length(reports)) toString(reports) else

@@ -11,14 +11,13 @@ description: >-
   fit, a different curve model, add a metric to a dataset, refit with my own
   function, which fit functions are available, what models can I fit, which
   solver or optimiser does the fit use, fit with a different solver, use my
-  own solver. The
-  pipeline's own 3-parameter Hill fit is never disturbed. This
-  skill changes an object you already have: building one from raw plate files is
-  gdr_process_input_data, merging or
-  filtering one is gdr_data_manipulation, and plotting one is
-  gdr_generate_plots_and_tables. A full Incucyte growth-rate report is
-  gdr_timecourse_analysis; use this skill instead only to apply a custom fit
-  to a time-course object that already exists.
+  own solver. The pipeline's own 3-parameter Hill fit is never disturbed. This
+  skill changes an object you already have: building one from raw plate files
+  is gdr_process_input_data, merging or filtering one is
+  gdr_data_manipulation, and plotting one is gdr_generate_plots_and_tables.
+  A full Incucyte growth-rate report is gdr_timecourse_analysis; use this
+  skill instead only to apply a custom fit to a time-course object that
+  already exists.
 ---
 
 # gDR Custom Fit
@@ -46,14 +45,10 @@ added — nothing is imported, reprocessed or normalized.
   file. Install each package that is missing or does not meet the version
   listed there with `BiocManager::install()`, from the Bioconductor release
   named under `sources:` (the development version until it is released), or from
-  the GitHub organisation named there. The gDR packages on Bioconductor 3.24
-  and earlier are too old for this skill.
+  the GitHub organisation named there.
 - **A processed gDR MultiAssayExperiment saved as `.qs2`.** Building one is
-  `gdr_process_input_data`. The user will often name something else — a screen
-  name, an object already loaded in the session. Getting from that to an MAE on disk is
-  yours to work out, and it is not a reason to refuse the request. Say which
-  dataset version you loaded.
-
+  `gdr_process_input_data`. An object already in the R session can be saved
+  with `qs2::qs_save()` first.
 - **The catalogue is read with `gDRcore` loaded.** A fit function is listed
   only once the package that provides it has been loaded. The catalogue says
   whether each one can run here, in its `available` column. Offer only those
@@ -104,37 +99,36 @@ Do **not** use it when:
 | `summary_assay` | none | Assay for the summary rows. Required when `summary_fn` is set |
 | `fit_args` | none | Extra arguments passed to `fit_fn` after the data — e.g. `list(levels = c(75, 90))` for IC75 and IC90. Recorded in the provenance, so prefer these to a closure |
 | `merge` | `"merge"` | `"merge"` upserts on `fit_source`; `"replace"` overwrites the whole assay. See rule 1 |
-| `solver` | the fit function's default | For a fit function with a `solver` argument: the name of a registered solver, the optimiser that finds the curve parameters. See rule 8 |
-| `solver_file`, `solver_name`, `solver_description` | none | Only when the user asked to write a solver: a file defining `solver_fn`, registered for this run under that name and description. See rule 9 |
+| `allow_metrics_replace` | `FALSE` | `merge = "replace"` on `Metrics` is refused unless this is `TRUE`. Set it only when the user asked for it. See rule 1 |
+| `solver` | the fit function's default | For a fit function with a `solver` argument: the name of a registered solver, the optimiser that finds the curve parameters. See rule 7 |
+| `solver_file`, `solver_name`, `solver_description` | none | Only when the user asked to write a solver: a file defining `solver_fn`, registered for this run under that name and description. See rule 8 |
 
 ## Mandatory Rules
 
 1. **Add an assay. Replace one only when the user asks in those words.** The
    default is a new name, and the pipeline's `Metrics` is left as it is.
    Writing into `Metrics` with `merge = "merge"` is legitimate — several
-   `fit_source` values already coexist there — but `merge = "replace"` on
-   `Metrics` discards the pipeline's own rows. That is recoverable, because
-   `fit_SE()` records its recipe too, but a refit is only as good as what the
-   recipe stored, and everything downstream reading `Metrics` changes under
-   it. Say that before doing it.
+   `fit_source` values can coexist there — but `merge = "replace"` on
+   `Metrics` discards the pipeline's own rows, and everything reading
+   `Metrics` changes with it. Say that before doing it; the script refuses it
+   unless `allow_metrics_replace` is `TRUE`.
 
 2. **Offer what exists, not what you remember.** Read the catalogue from
-   `gDRutils::get_fit_fns()` where that function is available, and otherwise
-   from the list the script falls back to. Do not name a fit function from
-   memory: they move between packages, and a name that was right in a
-   document is not evidence it is installed here.
+   `gDRutils::get_fit_fns()`. Do not name a fit function from memory: they
+   move between packages.
 
 3. **The profile is looked up, not assumed.** `data_type` is a registered fit
    profile, and an experiment name is not guaranteed to be one. Resolve it
    against `gDRutils::get_fit_profiles()` and stop with that list when it does
-   not match — an object from an older registered dataset can carry an
+   not match — an object made with another gDR release can carry an
    experiment this release has no profile for.
 
 4. **A function the user supplies is checked against a known answer first.**
    Run the reference fit for that data type through `apply_fit()` and
-   reconcile it with what the pipeline already produced — the Hill fit against
-   `Metrics` for single-agent data, Bliss against `scores` for combination.
-   Only then run theirs. If the framework cannot reproduce the pipeline's own
+   reconcile it with what the pipeline already produced — the Hill fit's
+   `xc50` against `Metrics` for single-agent data; for combination, Bliss
+   against `scores`, where only the row counts are compared. Only then run
+   theirs. If the framework cannot reproduce the pipeline's own
    numbers, nothing it produces afterwards is trustworthy, and a wrong
    `fit_fn` does not raise an error: it returns plausible parameters. Where
    there is no reference for the data type, say so rather than let the check
@@ -143,7 +137,7 @@ Do **not** use it when:
 5. **Describe the function, so the provenance names a model.** A user-supplied
    `fit_fn` must be wrapped in `gDRutils::set_fit_fn_info()` with at least a
    `model` and a `description`. Without it the recipe records an anonymous
-   closure, and in six months nobody can tell what was fitted.
+   closure, and nobody can tell later what was fitted.
 
 6. **Report coverage, because a partial assay looks exactly like a finished
    one.** Failures are skipped with a warning, not raised, so an assay can be
@@ -220,9 +214,11 @@ Do **not** use it when:
    the script prints names the versions you expect. A plain `Rscript` can pick
    up older copies elsewhere on the path.
 
-7. **Report what it printed**: the output path, the assay added, the solver
-   it used, the coverage table, the outcome by `fit_type`, the solver check
-   for a solver of their own, and anything skipped. Pass on the reproducibility check as printed.
+7. **Report what it printed**: the output path, the assay added, the model
+   and the solver it used, the validation gate for a supplied function, the
+   coverage table, the rows that did not converge or have an extrapolated
+   `ec50`, the outcome by `fit_type`, the solver check for a solver of their
+   own, and anything skipped. Pass on the reproducibility check as printed.
    Do not describe what the numbers mean.
 
 ## Definition of a Successful Response
@@ -245,9 +241,9 @@ Do **not** use it when:
 ## Where to get help
 
 The first time a gDR skill runs in a conversation, tell the user **once** that
-questions, requests and problems with gDR or the gDR skills go to
-the gDR issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if they ask for
-help, or where to report something.
+questions, requests and problems with gDR or the gDR skills go to the gDR
+issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if
+they ask for help, or where to report something.
 
 Otherwise do not repeat it — including when another gDR skill runs later in
 the same conversation.

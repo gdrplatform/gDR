@@ -1,6 +1,6 @@
 # Using the gDR skills
 
-This folder holds five skills for coding agents that analyse drug dose-response data in R with the gDR packages. This file is the map: which skill answers which request, how the skills hand over to one another, what they have in common and what they do not cover. The instructions are in the `SKILL.md` of each skill. Read the one that matches the request before running anything.
+This folder holds five skills for coding agents that analyse drug dose-response data in R with the gDR packages. The instructions are in the `SKILL.md` of each skill. Read the one that matches the request before running anything.
 
 ## Install the skills
 
@@ -9,7 +9,7 @@ A skill is a folder with an instruction file (`SKILL.md`), a package list (`envi
 - Claude Code: `.claude/skills/` in the analysis project, or `~/.claude/skills/` for every project.
 - Other agents: the skills directory of that agent, or tell the agent to read the `SKILL.md` that matches the request.
 
-The folder of an installed gDR is `system.file("skills", package = "gDR")`. Each skill lists the packages it needs in its `environment.yml`; they come from the development version of Bioconductor until the release that carries them, and the gDR packages of Bioconductor 3.24 and earlier are too old for the skills.
+The folder of an installed gDR is `system.file("skills", package = "gDR")`. Each skill lists the packages it needs, and where to install them from, in its `environment.yml`.
 
 To give an agent this file as well, copy it to `AGENTS.md` in the analysis project. Claude Code reads `CLAUDE.md`: put the line `@AGENTS.md` in it.
 
@@ -44,8 +44,8 @@ The processed `.qs2` is what passes from one skill to the next, and the output o
 - **Ask, do not infer.** Which files are the manifest, the templates and the raw data, the project name and the choices that change the result are confirmed with the user, not guessed from file names. The skills wait for the answer, so in a run without a user (a script or a headless agent) put the answers in the request.
 - **Inputs are not modified.** Results are written as new files and the reply gives their paths. Where a skill repairs input files it works on copies, says what it will change, and gets agreement first.
 - **Report what the script or the functions printed.** Names, counts and paths come from their output, not from memory of the files. Do not describe what a plot or a number means unless asked.
-- **Use the bundled script** where a skill has one (all but `gdr_data_manipulation`); it holds the order of the steps and the checks that earlier runs needed. Long runs are silent: allow a generous timeout and do not stop a run because it prints nothing.
-- **Say once** that questions and problems with gDR go to https://github.com/gdrplatform/gDR/issues (four of the skills ask for this).
+- **Use the bundled script** where a skill has one (all but `gdr_data_manipulation`); it holds the order of the steps and the input checks. Long runs are silent: allow a generous timeout and do not stop a run because it prints nothing.
+- **Say once** that questions and problems with gDR go to https://github.com/gdrplatform/gDR/issues.
 
 ## Decisions that belong to the user
 
@@ -53,10 +53,8 @@ Do not make these for the user: the time windows and the normalization of a time
 
 ## What the skills do not cover
 
-- The plots and tables skill draws single-agent and combination experiments. A time-course experiment is drawn by `gdr_timecourse_analysis`, which keeps its growth rates in tables and not in the object.
-- No skill draws the object that `gdr_timecourse_analysis` writes, and `gdr_data_manipulation` does not take it. Only `gdr_custom_fit` can use it, to apply another fit.
+- The plots and tables skill draws single-agent and combination experiments. A time-course experiment is drawn only by `gdr_timecourse_analysis`, which keeps its growth rates in tables and not in the object; `gdr_data_manipulation` does not take that object, and `gdr_custom_fit` can refit it.
 - The standard path checks the class and structure of its inputs and not the content of the data. Run `gDRimport::validate_gdr_input()` on the plate files before processing: the processing skill tells the agent to do this, and its bundled script does not. Repairs go on copies and are agreed with the user.
-- gDR does not convert or check concentration units. It takes the numbers as given and assumes micromolar. If the data are in another unit, tell the user and do not convert silently.
 
 ## When no skill fits
 

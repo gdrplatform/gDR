@@ -31,7 +31,7 @@ plotting them. Three jobs:
   creates.
 
 They compose: merging two datasets is what produces duplicate `DrugName`s for
-different `Gnumber`s, and filtering first is what makes a merge tractable.
+different `Gnumber`s, and a filter after the merge cuts the result down.
 
 The result is written as a `.qs2` that `gdr_generate_plots_and_tables` can read.
 
@@ -45,13 +45,10 @@ function to reach for and what goes wrong, and you write the code.
   file. Install each package that is missing or does not meet the version
   listed there with `BiocManager::install()`, from the Bioconductor release
   named under `sources:` (the development version until it is released), or from
-  the GitHub organisation named there. The gDR packages on Bioconductor 3.24
-  and earlier are too old for this skill.
+  the GitHub organisation named there.
 - **One or more gDR-processed MAEs**, reachable as `.qs2` files by the time the
-  operation runs. Building them is not this skill's concern, but finding them
-  is: files already in this conversation come first, before anything you go
-  looking for elsewhere. An object the user has already given you is the one
-  they mean.
+  operation runs. Building them is not this skill's concern. Use the files or
+  objects the user has given you.
 
 ## When to Use
 
@@ -101,14 +98,13 @@ Merge options, passed to `gDRutils::merge_MAE()`:
 - `additional_col_name` — column recording provenance. Default `"data_source"`,
   and its values are the **names of the input list** (see rule 2). It is written
   into the assay tables, not into `rowData` or `colData`, so do not go looking
-  for it there. It is honoured: ask for `"src_custom"` and the assay tables
-  have a `src_custom` column. The default is usually what the user wants,
+  for it there. The default is usually what the user wants,
   since later skills expect `data_source`.
 - `discard_keys` — metadata fields not to merge on. The default already covers
   `normalization_type`, `fit_source`, `record_id`, `isDay0`, `swap_sa`,
   `control_type`, `iso_level`, `conc_1`, `conc_2`, which is why the default is
-  usually right. **Do not shorten it.** It is passed through, but a list that
-  leaves out some of the default keys fails the merge with
+  usually right. **Do not shorten it.** A list that leaves out some of the
+  default keys fails the merge with
   `length of 'dimnames' [1] not equal to array extent`, which says nothing
   about `discard_keys`. If a value is needed, start
   from the full default and add to it.
@@ -116,10 +112,8 @@ Merge options, passed to `gDRutils::merge_MAE()`:
   contradict each other (step 3). **Never set it to `TRUE` unless the user has
   read the contradiction and agreed.** It turns a refusal into a warning, and
   the merged rows then carry one `fit_source` label for two different methods.
-- `title`, `description` — free text stored on the merged result. These arrive
-  as well: they land in each experiment's
-  `experiment_metadata`, not the MAE's top-level `metadata()`, which is where
-  you would look first and find nothing. Auto-generated when `NULL` —
+- `title`, `description` — free text stored on the merged result, in each
+  experiment's `experiment_metadata`, not in the MAE's top-level `metadata()`. Auto-generated when `NULL` —
   "Merged MAE: a + b", and a description that lists the inputs' original
   titles.
 - `source_name`, `source_id` — provenance strings, stored in the same
@@ -148,9 +142,9 @@ rather than giving up and writing your own.
 
    ```r
    idfs <- gDRutils::get_env_identifiers()
-   idfs$drug_name       # currently "DrugName"
-   idfs$cellline_name   # currently "CellLineName"
-   idfs$cellline_tissue # currently "Tissue"
+   idfs$drug_name       # default "DrugName"
+   idfs$cellline_name   # default "CellLineName"
+   idfs$cellline_tissue # default "Tissue"
    ```
 
    Hardcoding `"DrugName"` works until it does not, and it fails silently —
@@ -181,7 +175,7 @@ rather than giving up and writing your own.
    | The user wants | Do this | Result |
    |---|---|---|
    | one cell line per column, screens **pooled** as replicates | nothing — merge as-is | shared lines collapse |
-   | the same line **kept apart per screen**, to compare across them | suffix before merging (rule 6) | one column per line × screen |
+   | the same line **kept apart per screen**, to compare across them | suffix before merging (rule 7) | one column per line × screen |
 
    So when the inputs share cell lines, **stop and ask which one they mean**.
    Report the overlap count when you ask. Defaulting to either is choosing a
@@ -220,19 +214,18 @@ rather than giving up and writing your own.
    which is how rule 3's "keep apart" is done and the only way to do it:
 
    ```r
+   idfs <- gDRutils::get_env_identifiers()
    for (e in names(MultiAssayExperiment::experiments(mae))) {   # never mae[[1]]
      cd <- SummarizedExperiment::colData(mae[[e]])
-     cd$CellLineName <- paste0(cd$CellLineName, "_", source_id)
-     cd$clid         <- paste0(cd$clid,         "_", source_id)
+     for (id in c(idfs$cellline_name, idfs$cellline)) {
+       cd[[id]] <- paste0(cd[[id]], "_", source_id)
+     }
      SummarizedExperiment::colData(mae[[e]]) <- cd
    }
    ```
 
-   This is consistent, not a half-rename: the merge flattens through `colData`,
-   so both columns travel together into the merged object. Suffix **both** even
-   though either alone separates the columns — tagging only the name leaves
-   `clid` asserting the two are the same cell line, so the object contradicts
-   itself and anything keying on `clid` re-pools them.
+   Suffix **both** the name and the id: tagging only the name leaves the id
+   saying the two are one cell line, and anything keyed on the id re-pools them.
 
 8. **Name guard.** Only use drug, cell line, tissue and MoA names that appear
    in the data. Never invent or assume names. If the user names something
@@ -250,27 +243,23 @@ rather than giving up and writing your own.
 
 11. **Iterate experiments by name, never by position.** gDR has four experiment
     types — `single-agent`, `combination`, `co-dilution`, `time-course` — and a
-    dataset carries whichever it has. `mae[[1]]` / `mae[[2]]` is the shape
-    hand-written merge scripts take; it errors on a single-agent-only dataset
-    and silently skips the third experiment of one that has three. Always
+    dataset carries whichever it has. Indexing by position (`mae[[1]]`) errors
+    on a single-agent-only dataset and silently skips the third experiment of
+    one that has three. Always
     `for (e in names(MultiAssayExperiment::experiments(mae)))`.
 
-    **Not `names(mae)`.** Measured: with the package loaded but not
-    *attached* — which is what `pkg::`-qualified code gives you — `names(mae)`
-    returns `NULL`, so the loop runs zero times, nothing is tagged, and the
-    merge pools. That is the exact failure rule 3 exists to prevent, arriving
-    silently. Going through `experiments()` works either way.
+    **Not `names(mae)`.** With the package loaded but not attached, as in
+    `pkg::`-qualified code, it returns `NULL`: the loop runs zero times, nothing
+    is tagged, and the merge pools silently. `experiments()` works either way.
 
 ## Execution
 
 1. **Load.** Read each MAE and confirm each is a `MultiAssayExperiment`.
    Read it with `qs2::qs_read()`. When reading from a gDR report folder,
    **pin the version**
-   (`<project>/v13/gDR_data/gDR_mae.qs2`) rather than `current`: a merge is an
+   (`<project>/v<N>/gDR_data/gDR_mae.qs2`) rather than `current`: a merge is an
    artifact someone re-runs, and `current` moves under it. Record which
-   version each input came from, and report it in step 9. If the user named something else — a
-   screen name, an object in the session — getting from that to an MAE on disk
-   is yours to work out, and it is not a reason to refuse the request.
+   version each input came from, and report it in step 9. An object in the R session can be used directly.
 
 2. **Inspect.** For each input report: experiment names, and per experiment the
    number of drugs and cell lines, plus the tissues and MoAs present. Drug
@@ -335,10 +324,7 @@ rather than giving up and writing your own.
    | Day 0 / GR | whether normalized data carries non-NA GR | GR analyses on the merge cover only part of it |
    | Concentrations | range per shared drug | Curves get fitted across inconsistent ranges |
 
-   Three of these are silent in `merge_MAE()` and will not announce themselves:
-
-   - **Shared cell lines pool.** The most consequential one, and rule 3's
-     subject. Report the overlap count and ask.
+   Besides shared cell lines (rule 3), two of these are silent in `merge_MAE()`:
 
    - A **missing experiment** is dropped from that input's contribution, so
      merging a single-agent-only dataset with a single-agent + combination one
@@ -371,25 +357,17 @@ rather than giving up and writing your own.
    which names collide between inputs — those are what will need
    disambiguating.
 
-   When predicting the merged size, remember a row is a drug **and a
-   `Duration`** (rule 10), so inputs that differ there give twice the rows for
-   the same drugs.
-
 5. **Confirm.** Present the plan and wait for approval before writing anything.
    A wrong filter is cheap to run and expensive to notice later. If step 3
    raised a question, this is where the answer gets folded in — do not proceed
    on an assumption about it.
 
-6. **Run it.** Give it a generous timeout. Whole-dataset merges have been killed
-   mid-run, having printed nothing and written nothing — `merge_MAE()` works
-   through every assay of every experiment and is silent until it returns, so
-   a run that is still working looks identical to one that has hung. How long
-   it takes depends on the datasets, so raise the timeout rather than
-   predicting it, and do not kill it on silence alone.
+6. **Run it.** `merge_MAE()` works through every assay of every experiment and
+   is silent until it returns, so a run that is still working looks like one
+   that has hung. Give it a generous timeout and do not kill it on silence.
 
-   Keep the load, the merge and the write in one cell, or in cells of one
-   kernel: the MAEs are tens of megabytes and re-reading them per step costs
-   more than the operation.
+   Keep the load, the merge and the write in one R session: the MAEs are tens
+   of megabytes and re-reading them per step costs more than the operation.
 
    Then, in this order, because each step changes what the next one sees:
 
@@ -400,9 +378,8 @@ rather than giving up and writing your own.
      not separate arguments, and **named** — see rule 2. Use the dataset or
      screen names the user gave as the labels, since they become `data_source`.
 
-     Do not pass `allow_mismatch` here unless the user agreed to it in step 3
-     or 5. If the merge stops with `the inputs contradict each other`, that is
-     step 3's contradiction arriving late: report it and ask, do not retry.
+     Pass `allow_mismatch` only if the user agreed to it in step 3 or 5. If the
+     merge stops with `the inputs contradict each other`, go back to step 3.
 
      After the merge, each experiment keeps the compatibility report at
      `S4Vectors::metadata(merged[[e]])$merge_report` (the same tables as
@@ -410,10 +387,6 @@ rather than giving up and writing your own.
      and every input's own provenance is under
      `S4Vectors::metadata(merged[[e]])$provenance$sources`, named like the
      input list. Use them in step 9 rather than recomputing.
-
-     Merging strips drug batch suffixes: `remove_drug_batch()` turns
-     `G00000001.1-5` into `G00000001`. Step 3 is where that gets checked and
-     raised; here, just do not undo it.
    - **Filter.** In a gDR `SummarizedExperiment`, rows are treatments and
      columns are cell lines, so a drug filter is a row subset and a cell line
      filter is a column subset:
@@ -489,9 +462,9 @@ rather than giving up and writing your own.
 ## Where to get help
 
 The first time a gDR skill runs in a conversation, tell the user **once** that
-questions, requests and problems with gDR or the gDR skills go to
-the gDR issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if they ask for
-help, or where to report something.
+questions, requests and problems with gDR or the gDR skills go to the gDR
+issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if
+they ask for help, or where to report something.
 
 Otherwise do not repeat it — including when another gDR skill runs later in
 the same conversation.

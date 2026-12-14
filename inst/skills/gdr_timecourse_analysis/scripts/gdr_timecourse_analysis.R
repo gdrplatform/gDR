@@ -3,7 +3,7 @@
 # =============================================================================
 #
 # Runs gDR's own Incucyte report, `gDR::run_report()` with the templates in
-# gDR's `inst/report_templates/incucyte/`, in two phases:
+# system.file("report_templates/incucyte", package = "gDR"), in two phases:
 #
 #   phase = "draft"    — report steps 1-2: import, processing and QC. Writes
 #                        the MAE and a draft analysis config listing every
@@ -13,9 +13,8 @@
 #                        cell-count curves and the growth-rate tables, from
 #                        the config the user agreed to.
 #
-# The report is the deliverable. It is the same report the gDR team publishes
-# for Incucyte requests, so nothing here re-implements an analysis step — this
-# script prepares the arguments, checks them, and calls run_report().
+# The report is the deliverable. Nothing here re-implements an analysis step:
+# this script prepares the arguments, checks them, and calls run_report().
 #
 # Edit only the USER CONFIGURATION block. Everything below it is the run.
 #
@@ -73,7 +72,6 @@ suppressPackageStartupMessages({
   library(gDR)
   library(gDRutils)
   library(data.table)
-  library(qs2)
 })
 
 # Which copies were loaded, and from where. An Rscript started outside the R session in
@@ -85,7 +83,7 @@ suppressPackageStartupMessages({
     sprintf("%s %s (%s)", p, utils::packageVersion(p), dirname(system.file(package = p)))
   }, character(1)), collapse = "; "))
 }
-.report_loaded(c("gDR", "gDRutils", "gDRcore", "gDRplots"))
+.report_loaded(c("gDR", "gDRutils", "gDRcore", "gDRimport", "gDRplots"))
 
 col_cellline <- get_env_identifiers("cellline_name")
 col_duration <- get_env_identifiers("duration")
@@ -96,6 +94,10 @@ project_dir <- file.path(normalizePath(output_dir, mustWork = TRUE),
 
 # The incucyte directory first, so its steps win over the shared set.
 template_dirs <- c(file.path(templates, "incucyte"), templates)
+
+.draft_path <- function(report_dir) {
+  file.path(report_dir, "raw_data", "time_course_plot_params_DRAFT.yml")
+}
 
 .report_dir <- function() {
   current <- file.path(project_dir, "current")
@@ -198,8 +200,7 @@ if (phase == "draft") {
   )
 
   report_dir <- .report_dir()
-  draft_path <- file.path(report_dir, "raw_data",
-                          "time_course_plot_params_DRAFT.yml")
+  draft_path <- .draft_path(report_dir)
   step3 <- .step3_data(report_dir)
   ranges <- .duration_ranges(.timepoints(step3))
 
@@ -224,13 +225,9 @@ if (phase == "analysis") {
   checkmate::assert_file_exists(config_file)
   report_dir <- .report_dir()
 
-  # Rule 6 is a data-loss trap, not a correctness one: the draft is rewritten
-  # on every draft run, so editing it in place loses the agreed windows the
-  # next time anyone reruns the draft. Refuse the draft itself by path.
+  # The draft is regenerated on every draft run; refuse it by path.
   if (normalizePath(config_file) ==
-      normalizePath(file.path(report_dir, "raw_data",
-                              "time_course_plot_params_DRAFT.yml"),
-                    mustWork = FALSE)) {
+      normalizePath(.draft_path(report_dir), mustWork = FALSE)) {
     stop("config_file is the draft itself. Every draft run regenerates it, ",
          "so edits here are lost. Copy it, edit the copy, and point ",
          "config_file at that.", call. = FALSE)
@@ -245,8 +242,13 @@ if (phase == "analysis") {
   # green report with empty or missing plots.
   problems <- character(0)
 
-  # step 3 stops without cell lines, but only after the import and the plots
-  target_cl <- if (length(config$cell_lines) > 0) config$cell_lines else config$cell_line
+  # step 3 stops without cell lines, but only after the import and the plots;
+  # it also accepts the older single `cell_line` key
+  if (length(config$cell_lines) > 0) {
+    target_cl <- config$cell_lines
+  } else {
+    target_cl <- config$cell_line
+  }
   if (length(target_cl) == 0) {
     problems <- c(problems, "cell_lines is required")
   }

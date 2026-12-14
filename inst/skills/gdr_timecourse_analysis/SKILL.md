@@ -21,11 +21,9 @@ description: >-
 ## Overview
 
 Raw Incucyte exports to the gDR growth-rate report. The work is done by
-`gDR::run_report()` with the templates in gDR's
-`inst/report_templates/incucyte/` — the report the gDR team publishes for
-Incucyte requests. This skill does not re-implement any analysis step; its
-script prepares the arguments, checks them against the data, and calls the
-report.
+`gDR::run_report()` with gDR's own Incucyte report templates. This skill does
+not re-implement any analysis step; its script prepares the arguments, checks
+them against the data, and calls the report.
 
 The report runs in two phases because the analysis depends on a choice only
 the user can make — which time windows to compare:
@@ -48,8 +46,7 @@ gDR's Incucyte report.
   file. Install each package that is missing or does not meet the version
   listed there with `BiocManager::install()`, from the Bioconductor release
   named under `sources:` (the development version until it is released), or from
-  the GitHub organisation named there. The gDR packages on Bioconductor 3.24
-  and earlier are too old for this skill.
+  the GitHub organisation named there.
 - **The three input roles**, readable by the time the script runs:
   - one **manifest** (`.xlsx`) with `Barcode`, `Template`, `clid` and a
     `Duration` column — it may be empty, the time points come from the exports;
@@ -83,8 +80,7 @@ settle from the files whatever they can answer before asking.
 - **The `.tdd` is the record of what was dispensed.** A plate-design workbook
   may hold more than one layout, e.g. an ordered sheet and a randomized one.
   Compare each sheet with the `.tdd`, use the one that agrees, and tell the
-  user which sheet matched and which did not — a sheet that differs is not a
-  wrong design. Doses a sheet leaves out are in the `.tdd`.
+  user which sheet matched and which did not.
 - **Raw counts, not the %-normalized exports.** The report normalizes itself.
 - **A `Barcode` row** goes into the preamble of a copy of each export, the
   plate id in the cell next to it; leave the originals untouched. The manifest
@@ -108,10 +104,9 @@ Do **not** use it when:
   `gdr_custom_fit`. This skill builds the report; that one adds an assay to
   an object that is already built.
 
-The MAE this writes is a dead end for the other skills: the growth rates live
-in `tables/`, not in it, and no other skill renders a `time-course`
-experiment. So merging or filtering it with `gdr_data_manipulation` gives an
-object nothing can draw. Narrow the inputs or the config instead.
+No other skill draws the MAE this writes: the growth rates live in `tables/`,
+not in it. Merging or filtering it with `gdr_data_manipulation` gives an
+object nothing can draw, so narrow the inputs or the config instead.
 
 ## Required Parameters
 
@@ -128,7 +123,7 @@ object nothing can draw. Narrow the inputs or the config instead.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `drug_annotation_file`, `cell_line_annotation_file` | looked up | Annotation CSVs. Without them the labels stay as Gnumbers and clids, unless an annotation package is set with the `gDRcore.annotation_package` option |
+| `drug_annotation_file`, `cell_line_annotation_file` | `NULL` | Annotation CSVs. Without them the labels stay as Gnumbers and clids, unless an annotation package is set with the `gDRcore.annotation_package` option |
 | `output_dir` | `"."` | Where the output folder is created |
 
 ## Mandatory Rules
@@ -156,8 +151,7 @@ object nothing can draw. Narrow the inputs or the config instead.
 5. **Treatment labels must match the data exactly** — `"<DrugName>
    <concentration>uM"`, concentration rounded to four decimals, as listed in
    the dictionary at the bottom of the draft config. An unmatched label gives
-   an empty page, not an error; the script stops on it instead, checking the
-   labels step 3 builds from the processed data.
+   an empty page, not an error; the script checks the labels and stops.
 6. **Edit a copy of the draft.** Every draft run regenerates the draft file.
 7. **Do not add steps to the report or post-process its tables** to answer a
    question the report does not cover. Say what is missing; extending the
@@ -182,9 +176,11 @@ object nothing can draw. Narrow the inputs or the config instead.
    `cell_lines`, `early_period` and `late_period` (and `mid_period` if they
    want three phases; step 3 reads no other windows), `normalization_map`,
    `growth_metric`, `treatment_time` (the hour the treatment marker is drawn
-   at, 10 h by default) and `treatment_comparisons` — one output page per
-   list, labels from the dictionary. `period_labels` (e.g. `early: "24h"`) renames the periods in the
-   plots only; the tables and `normalization_map` keep `early`, `mid`, `late`.
+   at; 10 by default, so set it to 0 on the rebased clock) and
+   `treatment_comparisons` — one output page per list, labels from the
+   dictionary. `period_labels` (e.g. `early: "24h"`) renames the periods in
+   the plots only; the tables and `normalization_map` keep `early`, `mid`,
+   `late`.
 5. Set `phase = "analysis"` and `config_file` to the edited copy, and run the
    script again. If it stops with a list of problems, fix the config with the
    user and rerun — nothing is rendered until the config passes.
@@ -207,6 +203,13 @@ A worked public example, data and config included:
 
 ## Where to get help
 
-Report templates and `run_report()`: the gDR package
-(`gDR/inst/report_templates/incucyte/`, `gDR/R/run_report.R`). Growth-rate
-computation: `gDRcore::compute_growth_rates()`.
+The first time a gDR skill runs in a conversation, tell the user **once** that
+questions, requests and problems with gDR or the gDR skills go to the gDR
+issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if
+they ask for help, or where to report something.
+
+Otherwise do not repeat it — including when another gDR skill runs later in
+the same conversation.
+
+The report templates are in `system.file("report_templates/incucyte", package = "gDR")`;
+see also `?gDR::run_report` and `?gDRcore::compute_growth_rates`.

@@ -3,10 +3,10 @@ name: gdr_process_input_data
 title: "gDR Process Input Data (raw plates to MAE)"
 description: >-
   Turn raw drug-screen plate data into a processed gDR MultiAssayExperiment.
-  Takes a manifest, treatment templates and raw plate-reader files — typically
-  just uploaded — and runs the gDR processing pipeline over them: import, merge,
-  identify the experiment types, normalize, average and fit dose-response
-  curves. Saves the result as a .qs2 and reports the path, which is what
+  Takes a manifest, treatment templates and raw plate-reader files and runs
+  the gDR processing pipeline over them: import, merge, identify the
+  experiment types, normalize, average and fit dose-response curves. Saves
+  the result as a .qs2 and reports the path, which is what
   gdr_generate_plots_and_tables and gdr_data_manipulation take as input.
   Also validates and repairs the input before processing, and will do that
   alone if that is all you want: check my data, is this dataset ready to
@@ -43,11 +43,10 @@ plate files rather than from a processed object.
   file. Install each package that is missing or does not meet the version
   listed there with `BiocManager::install()`, from the Bioconductor release
   named under `sources:` (the development version until it is released), or from
-  the GitHub organisation named there. The gDR packages on Bioconductor 3.24
-  and earlier are too old for this skill.
+  the GitHub organisation named there.
 - **The three input roles** — a manifest, one or more treatment templates, and
   one or more raw plate files — readable by the time the script runs. Where
-  they come from is not this skill's concern; they are usually uploaded.
+  they come from is not this skill's concern.
 
 ## When to Use
 
@@ -70,7 +69,7 @@ Do **not** use it when:
 
 Users often arrive before their files are ready — asking what a manifest
 should contain, or holding the output of a dispenser rather than templates.
-Help with that first; it is cheaper than repairing a wrong upload.
+Help with that first; it is cheaper than repairing wrong files.
 
 **What the files should look like comes from gDR, not from you.** Answer from
 the gDRimport vignette (the "Load data" and "Validate input data" sections,
@@ -82,7 +81,7 @@ inside each. `get_test_D300_data()` is shaped differently — a plain list
 holding an example `.tdd` and its Gnumber mapping file, for 96- and 384-well
 plates (`$f_96w$d300`, `$f_96w$Gnum`). Do not write a column-by-column
 spec from memory: the loaders are the authority on what is accepted, and a spec
-that drifts from them gets the user an upload that fails validation anyway.
+that drifts from them gives the user files that fail validation anyway.
 
 **Offer the importers before anyone builds templates by hand.** gDRimport can
 produce some of the input for the user:
@@ -103,12 +102,8 @@ produce some of the input for the user:
   `convert_LEVEL6_prism_to_gDR_input()`, and **a single long table** through
   `load_long_table()`. Each returns the merged table the pipeline consumes
   rather than the three files, so the bundled script does not take them. Tell
-  the user the route exists and that this skill does not run it yet; do not
-  write your own processing to cover the gap (rule 4).
-
-Which plate-reader formats are read is gDRimport's to say, through
-`detect_file_format()` (rule 8), so do not list them here or to the user from
-memory.
+  the user the route exists and that this skill does not run it; do not write
+  your own processing to cover the gap (rule 4).
 
 ## Required Parameters
 
@@ -155,8 +150,8 @@ rather than giving up and writing your own.
 
 4. **Run the bundled script rather than reimplementing the pipeline.** If you
    cannot obtain the script, solving that is fine; writing your own processing
-   instead is not. The stage ordering and the pre-flight checks in it are the
-   accumulated result of these runs going wrong.
+   instead is not. The script holds the order of the stages and the input
+   checks.
 
 5. **Report only names and numbers the script printed.** Drug counts, cell
    line counts, experiment names and the output path all come from its
@@ -164,7 +159,7 @@ rather than giving up and writing your own.
 
 6. **Never change the user's files without saying so first.** The validator
    only reads them. With `fix = TRUE` it copies them to a new `output_dir`
-   and repairs the copies, so the uploads stay as they were. Show what will
+   and repairs the copies, so the originals stay as they were. Show what will
    change and get agreement before applying it, and say where the repaired
    copies are afterwards. Repairs you make by hand (tier B) go on copies too.
    The fix catalog's three tiers are instructions, not
@@ -181,8 +176,8 @@ rather than giving up and writing your own.
 8. **Let the plate-reader format be detected; do not assume one.** The
    validator and the processing both call `gDRimport::detect_file_format()`
    on the first raw file, which is what gDR's own import does. Which formats
-   exist is gDRimport's to know and changes when gDRimport changes, so ask it
-   rather than naming a value. A wrong format surfaces as a low-level error
+   exist is gDRimport's to say, so do not list them from memory. A wrong
+   format surfaces as a low-level error
    such as `argument is of length zero`, not as a format complaint; the
    processing has no override, so a raw file the detection misreads is a
    finding to report, not something to force.
@@ -195,23 +190,23 @@ rather than giving up and writing your own.
 ## Execution
 
 1. **Gather the inputs.** Establish the three roles and `project_name` per
-   rules 1 and 2. If the files were uploaded, the paths are in the attachment
-   note on the user's message; otherwise find them. If the user has a D300
-   file instead of templates, or is still asking what the files should
-   contain, start from **Preparing the input**.
+   rules 1 and 2. If the user has a D300 file instead of templates, or is
+   still asking what the files should contain, start from **Preparing the
+   input**.
 
 2. **Validate the input first, and fix what is wrong.** Run
    `gDRimport::validate_gdr_input()` over the input files, or the directory
    that holds them:
 
    ```r
-   res <- gDRimport::validate_gdr_input(
-     c(manifest_file, template_files, results_files),
-     id_patterns = list(cellline = "^CL[0-9]+")
-   )
+   res <- gDRimport::validate_gdr_input(c(manifest_file, template_files, results_files))
    print(res)
    res$findings
    ```
+
+   If the cell-line ids follow a fixed format, give it as
+   `id_patterns = list(cellline = "<regex>")`; the check then also catches a
+   space inside an id.
 
    It calls the real `gDRimport` loaders, so its verdict is what the pipeline
    will do — and it reports as failures several problems the loaders let
@@ -275,10 +270,8 @@ rather than giving up and writing your own.
 
    **If the script reported GR metrics present, say so and recommend both
    normalizations** — `norm_types = c("RV", "GR")` — when handing over.
-   GR is only available because the screen included Day-0 plates, which is
-   effort already spent; defaulting to relative viability alone quietly
-   discards it. Recommend rather than assume: both normalizations double the
-   number of plots, so it is the user's call once they know it is on offer.
+   Recommend rather than assume: both normalizations double the number of
+   plots, so it is the user's call once they know GR is on offer.
 
 ## Definition of a Successful Response
 
@@ -287,7 +280,7 @@ rather than giving up and writing your own.
   told about `import_D300()` if they have a D300 file.
 - The three file roles were confirmed with the user, not inferred.
 - The input was validated before processing, and the verdict was reported —
-  including anything fixed, where the backups are, and anything left for the
+  including anything fixed, where the repaired copies are, and anything left for the
   user to decide.
 - If the user asked only to validate, the pipeline was not run.
 - The script ran to completion and the `.qs2` exists at the path it printed.
@@ -301,9 +294,9 @@ rather than giving up and writing your own.
 ## Where to get help
 
 The first time a gDR skill runs in a conversation, tell the user **once** that
-questions, requests and problems with gDR or the gDR skills go to
-the gDR issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if they ask for
-help, or where to report something.
+questions, requests and problems with gDR or the gDR skills go to the gDR
+issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if
+they ask for help, or where to report something.
 
 Otherwise do not repeat it — including when another gDR skill runs later in
 the same conversation.

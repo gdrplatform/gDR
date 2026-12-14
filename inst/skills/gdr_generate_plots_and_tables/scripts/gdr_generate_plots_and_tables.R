@@ -28,6 +28,8 @@
 # no whitespace or path separators. Ask the user for it.
 project_name <- ""
 mae_file     <- ""    # a processed MAE saved as .qs2, e.g. "/path/to/gDR_mae.qs2"
+
+# -- Optional: where the output goes ------------------------------------------
 output_dir   <- "."   # where gDR_analysis_<project_name>/ is created
 
 # -- Optional: restrict the data the report draws ------------------------------
@@ -139,10 +141,10 @@ extra_render_params <- c(data_selection, report_choices, list(table_format = tab
 
 analysis_dir <- file.path(output_dir, paste0("gDR_analysis_", project_name))
 dir.create(analysis_dir, showWarnings = FALSE, recursive = TRUE)
-analysis_dir <- normalizePath(analysis_dir)
 
 # A new versioned run directory inside analysis_dir: v1, v2, ... with a
-# "_verbose" suffix in verbose mode, as for every gDR report.
+# "_verbose" suffix in verbose mode, as for every gDR report. gDR makes the
+# path absolute itself without resolving links, so a symlinked parent is kept.
 rmd_files <- gDR::build_report_rmd(
   mae                 = normalizePath(mae_file),
   output_dir          = analysis_dir,
@@ -157,8 +159,7 @@ run_dir <- dirname(rmd_files[[1]])
 # 5. Render it
 # -----------------------------------------------------------------------------
 
-# The analysis step may be followed by add-on steps (PRISM, chemical genomics);
-# render all of them, in the order gDR returned them, as run_report() does.
+# Render every .Rmd gDR returned, in its order, as run_report() does.
 html_files <- character(0)
 if (render) {
   for (rmd in rmd_files) {

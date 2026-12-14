@@ -9,8 +9,7 @@
 # The fit is recorded in the object's provenance, so it can be replayed with
 # gDRutils::refit_from_provenance().
 #
-# Deliverable: the path of the new .qs2, which gdr_generate_plots_and_tables
-# takes as mae_file.
+# Deliverable: the path of the new .qs2.
 #
 # Edit only the USER CONFIGURATION block. Everything below it is the run.
 #
@@ -104,8 +103,7 @@ suppressPackageStartupMessages({
 .report_loaded(c("gDRutils", "gDRcore"))
 
 # gDRcore provides the combination fits and registers them. A fit function is
-# only in the catalogue once the package providing it has been loaded, so load
-# it here rather than leaving the menu short for a reason nobody can see.
+# only in the catalogue once the package providing it has been loaded.
 .have_gdrcore <- requireNamespace("gDRcore", quietly = TRUE)
 
 # Name the stage that failed and a likely cause. A fit that dies three
@@ -155,12 +153,7 @@ if (normalizePath(mae_file) == normalizePath(output_file, mustWork = FALSE)) {
        call. = FALSE)
 }
 
-# Exactly one source for the function. Both set is ambiguous rather than
-# harmless: one of them would be silently ignored.
-# Both guarded against NULL, not just the file one: setting fit_fn_name to
-# NULL is the obvious way to turn it off when you switch to a file, and
-# nzchar(NULL) is logical(0), which makes the test below fail with
-# "argument is of length zero" instead of saying what is wrong.
+# Exactly one source for the function; either may be set to NULL to turn it off.
 .named <- !is.null(fit_fn_name) && nzchar(fit_fn_name)
 .filed <- !is.null(fit_fn_file) && nzchar(fit_fn_file)
 if (.named == .filed) {
@@ -193,9 +186,8 @@ if (!methods::is(mae, "MultiAssayExperiment")) {
 checkmate::assert_choice(experiment, names(mae))
 
 # data_type is a registered profile, and an experiment name is not guaranteed
-# to be one: an object from an older registered dataset can carry an
-# experiment this release has no profile for. apply_fit() would say so, less
-# usefully and later.
+# to be one: an object made with another gDR release can carry an experiment
+# this release has no profile for.
 profiles <- gDRutils::get_fit_profiles()
 if (!experiment %in% names(profiles)) {
   stop("No fit profile for experiment '", experiment, "'. Registered: ",
@@ -218,10 +210,13 @@ if (!profile$input_assay %in% SummarizedExperiment::assayNames(se)) {
 # -----------------------------------------------------------------------------
 
 catalogue <- gDRutils::get_fit_fns(data_type = experiment)
-message("Fit functions for '", experiment, "': ",
-        if (is.null(catalogue) || NROW(catalogue) == 0L) "none" else
-          toString(paste0(catalogue$name,
-                          ifelse(catalogue$available, "", " (unavailable)"))))
+if (is.null(catalogue) || NROW(catalogue) == 0L) {
+  catalogue_txt <- "none"
+} else {
+  catalogue_txt <- toString(paste0(catalogue$name,
+                                   ifelse(catalogue$available, "", " (unavailable)")))
+}
+message("Fit functions for '", experiment, "': ", catalogue_txt)
 
 if (.named) {
   fit_fn <- .try_step(
@@ -368,7 +363,9 @@ if (.takes_solver) {
   solvers <- gDRutils::get_solver_info()
   menu <- gDRutils::get_solvers(available_only = FALSE)
   hit <- names(Filter(function(f) identical(f, default_fn), menu))
-  if (length(hit)) default_name <- hit[1]
+  if (length(hit)) {
+    default_name <- hit[1]
+  }
   message("Solvers: ", paste0(
     solvers$name,
     ifelse(solvers$name == default_name, " (default)", ""),
@@ -388,10 +385,10 @@ if (.takes_solver) {
       stop("Solver '", solver, "' is registered but cannot run here.", call. = FALSE)
     }
     fit_args$solver <- menu[[solver]]
-    solver_used <- if (identical(solver, default_name)) {
-      paste0(solver, " (default)")
+    if (identical(solver, default_name)) {
+      solver_used <- paste0(solver, " (default)")
     } else {
-      solver
+      solver_used <- solver
     }
   }
 } else if (!is.null(solver)) {
@@ -459,7 +456,10 @@ if (.filed) {
         isTRUE(all(a[is.infinite(a)] == b[is.infinite(a)]))
       fin <- is.finite(a) & is.finite(b)
       rel <- abs(a[fin] - b[fin]) / pmax(abs(a[fin]), 1e-12)
-      max_rel <- if (length(rel)) max(rel) else 0
+      max_rel <- 0
+      if (length(rel)) {
+        max_rel <- max(rel)
+      }
       message("Validation gate: ", reference$col, " on ", NROW(both),
               " matched rows, max relative difference ", signif(max_rel, 3), ".")
       if (NROW(both) == 0L || !same_inf || max_rel > 1e-6) {
@@ -497,9 +497,7 @@ se_out <- .try_step(
 # written with whole slices missing and look exactly like a complete one.
 out_dt <- .assay_dt(se_out, output_assay)
 slice_col <- profile$slicing_cols[1]
-# Cells, not rows: a BumpyMatrix is drugs x cell lines, and each cell is what
-# fit_fn is handed once per slice. The row count alone would understate it by
-# the number of columns.
+# fit_fn is called once per cell of the input assay and slice.
 expected <- prod(dim(SummarizedExperiment::assay(se_out, profile$input_assay)))
 
 # Counted over the profile's slicing values, so a slice that produced nothing
@@ -549,26 +547,36 @@ mae[[experiment]] <- se_out
   expr  = qs2::qs_save(mae, output_file)
 )
 
-# allow_source is left at FALSE on purpose: re-running a function the recipe
-# stored as source means evaluating that code again. For a supplied function
-# that makes the check a no-op, which is reported rather than hidden.
+# allow_source stays FALSE (the default), so a function the recipe stored as
+# source code is not evaluated again; the check reports that it could not re-run it.
 repro <- tryCatch(
   gDRutils::check_reproducibility(se_out, output_assay, fit_source),
   error = function(e) paste("not checked:", conditionMessage(e))
 )
+
+# The model name the provenance recorded, from the function's set_fit_fn_info().
+model_name <- attr(fit_fn, "fit_fn_info")$model
+if (is.null(model_name)) {
+  model_name <- "not recorded"
+}
+if (output_assay == "Metrics") {
+  metrics_status <- paste0("written to (merge = \"", merge, "\")")
+} else if ("Metrics" %in% SummarizedExperiment::assayNames(se_out)) {
+  metrics_status <- "unchanged"
+} else {
+  metrics_status <- "not present in this experiment"
+}
 
 cat("\n==================== FIT COMPLETE ====================\n")
 cat("Saved to     : ", output_file, "\n", sep = "")
 cat("Experiment   : ", experiment, "\n", sep = "")
 cat("Assay added  : ", output_assay, "\n", sep = "")
 cat("Fit function : ", if (.named) fit_fn_name else fit_fn_file, "\n", sep = "")
+cat("Model        : ", model_name, "\n", sep = "")
 cat("Solver       : ", solver_used, "\n", sep = "")
 cat("fit_source   : ", fit_source, "\n", sep = "")
 cat("Rows written : ", if (is.null(out_dt)) 0L else NROW(out_dt), "\n", sep = "")
-cat("Metrics      : ",
-    if ("Metrics" %in% SummarizedExperiment::assayNames(se_out) &&
-        output_assay != "Metrics") "unchanged" else "written to — see above",
-    "\n", sep = "")
+cat("Metrics      : ", metrics_status, "\n", sep = "")
 if (!is.null(coverage)) {
   cat("\nCoverage by ", slice_col, " (", expected,
       " cells in the input assay):\n", sep = "")
@@ -599,5 +607,10 @@ if (!is.null(solver_check)) {
 cat("\nReproducibility: ")
 print(repro)
 cat("======================================================\n")
-cat("\nNext: pass this path to gdr_generate_plots_and_tables as 'mae_file',\n")
-cat("or to gdr_data_manipulation to merge or filter it.\n")
+if (output_assay == "Metrics") {
+  cat("\nNext: gdr_generate_plots_and_tables draws Metrics from this path;\n")
+} else {
+  cat("\nNext: draw '", output_assay, "' with gDRplots (the gDR report draws Metrics only);\n",
+      sep = "")
+}
+cat("gdr_data_manipulation merges or filters it.\n")
