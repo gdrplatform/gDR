@@ -101,7 +101,8 @@ Required if using \code{special_sections} equal \code{"PRISM"}}
 \item{metadata_columns}{Character. Metadata names from file pointed by \code{meta_data_path}
 Required if using \code{special_sections} equal \code{"PRISM"}}
 
-\item{output_dir}{Character. Directory to store reports and output data. This is a required parameter.}
+\item{output_dir}{Character. Directory to store reports and output data. This is a required parameter.
+A relative path is made absolute from \code{getwd()}, which is the physical working directory.}
 
 \item{viz_format}{Character. Format for visualizations, \code{"svg"} (the default) or \code{"png"}.}
 
@@ -207,6 +208,7 @@ caller that decided which steps to run. Default is \code{NULL} (no resolution).}
 
 \item{on_start}{Function or NULL. Hook called once the output directory exists but before any
 rendering starts, e.g. to notify the user that the run began. It receives \code{output_dir}.
+The run directory is passed as an absolute path; symbolic links in it are not resolved.
 Errors raised by this hook abort the run. Default is \code{NULL}.}
 
 \item{on_before_render}{Function or NULL. Hook called after the data type is determined and
@@ -214,13 +216,14 @@ before any file is staged, e.g. to verify connectivity to external services. It 
 \code{data_type}. Errors raised by this hook abort the run. Default is \code{NULL}.}
 
 \item{on_success}{Function or NULL. Hook called after all steps rendered successfully, e.g. to
-publish the results or notify the user. It receives \code{output_dir}. Errors raised by this
-hook are caught and reported as a warning, so that a failing notification cannot discard an
-otherwise successful run. Default is \code{NULL}.}
+publish the results or notify the user. It receives \code{output_dir}, as \code{on_start} does.
+Errors raised by this hook are caught and reported as a warning, so that a failing
+notification cannot discard an otherwise successful run. Default is \code{NULL}.}
 
 \item{on_failure}{Function or NULL. Hook called when the run fails, before the output directory
-is cleaned up, e.g. to notify the user. It receives \code{output_dir} and \code{error_message}.
-Errors raised by this hook are caught and reported as a message. Default is \code{NULL}.}
+is cleaned up, e.g. to notify the user. It receives \code{output_dir}, as \code{on_start}
+does, and \code{error_message}. Errors raised by this hook are caught and reported as a
+message. Default is \code{NULL}.}
 }
 \value{
 None. The function generates reports and saves them to the specified output directory.

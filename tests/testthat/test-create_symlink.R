@@ -54,7 +54,7 @@ test_that("create_symlink_to_current() keeps an absolute path as given, also thr
   skip_on_os("windows")
   root <- .symlink_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
-  # /real/runs/v1 reached through the link /via, as /gne/web is on resdev
+  # /real/runs/v1 reached through the link /via, as a web directory can be on a server
   dir.create(file.path(root, "real", "runs", "v1"), recursive = TRUE)
   file.symlink(file.path(root, "real"), file.path(root, "via"))
   via_runs <- file.path(root, "via", "runs")
