@@ -138,7 +138,7 @@ se
 ```
 
 ## runDrugResponseProcessingPipeline
-Steps (2) and (3) can be combined into a single step through a convenience function: `runDrugResponseProcessingPipeline`.  Moreover, the output is `MultiAssayExperiment` object with one experiment per each detected data type. The detected data types are 'single-agent', 'combination' and 'time-course' (see `?identify_data_type`). A combination is any treatment with a second drug, whatever its layout (matrix, co-treatment or co-dilution). The 'single-agent' data are processed via the 'single-agent' model and the 'combination' data via the 'combination' model. The 'time-course' data are normalized and stop at the `LogFoldChange` assay (see `?fit_SE.timecourse`).
+Steps (2) and (3) can be combined into a single step through a convenience function: `runDrugResponseProcessingPipeline`.  Moreover, the output is `MultiAssayExperiment` object with one experiment per each detected data type. The detected data types are 'single-agent', 'combination' and 'time-course' (see `?identify_data_type`). A combination is any treatment with a second drug, whatever its layout (matrix, co-treatment or co-dilution). The 'single-agent' data are processed via the 'single-agent' model and the 'combination' data via the 'combination' model. The 'time-course' data are normalized, averaged and fitted per time window, and get a `Metrics` assay (see `?runDrugResponseProcessingPipeline`).
 
 ```{r, echo=TRUE, results='asis', warning=FALSE, results='hide', message=FALSE}
 # Run gDR pipeline
