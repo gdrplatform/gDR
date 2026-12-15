@@ -2,15 +2,15 @@
 name: gdr_generate_plots_and_tables
 title: "gDR Generate Plots and Tables"
 description: >-
-  Render gDR's own analysis report on a processed drug-response dataset and
-  save its plots and tables as files. Takes a gDR MultiAssayExperiment saved
+  Renders gDR's own analysis report on a processed drug-response dataset and
+  saves its plots and tables as files. Takes a gDR MultiAssayExperiment saved
   as .qs2 and produces dose-response curves, fitted-metric heatmaps, metric
-  boxplots, synergy panels and isobolograms, every plot as a file and the
-  underlying data as workbooks and CSVs. Activate when there is a processed
-  MAE, whether just imported, merged, filtered or given by the user, and the
-  user wants its plots and tables. Merging or filtering is
-  gdr_data_manipulation; building a dataset from raw plates is
-  gdr_process_input_data; fitting one with a different model is
+  boxplots, synergy panels and isobolograms, with every plot written as a file
+  and the underlying data written as workbooks and CSV files. Use when a
+  processed MultiAssayExperiment exists, including one produced by
+  gdr_process_input_data or gdr_data_manipulation, and the user wants its plots
+  and tables. Merging or filtering is gdr_data_manipulation; building a dataset
+  from raw plates is gdr_process_input_data; fitting with a different model is
   gdr_custom_fit.
 ---
 
@@ -23,18 +23,18 @@ Renders **gDR's own analysis report** on a gDR-processed
 single-agent and combination data, every plot also written to disk, and the
 assay tables as workbooks and CSVs.
 
-The report is not this skill's. `gDR::build_report_rmd()` writes the
-parameterised analysis `.Rmd` from the templates gDR ships, and the bundled
-script fills in the selections and renders it. So a fix to the report in gDR
-reaches this skill the day it is installed, and the output is laid out exactly
-like gDR's own reports.
+The report belongs to gDR and not to this skill. `gDR::build_report_rmd()`
+writes the parameterized analysis `.Rmd` from the templates that gDR ships, and
+the bundled script fills in the selections and renders it. A change to the
+report in gDR therefore applies to this skill after the package is updated, and
+the output has the layout of the gDR reports.
 
 The MAE is read and not modified. This skill does not fetch, process, merge or
-filter it — it visualises what it is given, or the subset the user selects.
+filter it. It visualizes the MAE as given, or the subset that the user selects.
 
 This report covers `single-agent` and `combination` experiments. It does not
-draw a `time-course` one — that is `gdr_timecourse_analysis`, which renders
-gDR's own templates and keeps its growth rates in `tables/`, not in the MAE.
+draw a `time-course` experiment. That is `gdr_timecourse_analysis`, which renders
+gDR's own templates and keeps its growth rates in `tables/` and not in the MAE.
 
 It draws the pipeline's `Metrics` assay. An assay written by `gdr_custom_fit`
 under its own name is not part of the report; draw it with gDRplots directly,
@@ -42,14 +42,15 @@ as below.
 
 ### One or two figures, not a report
 
-A request for a specific figure — one heatmap, the curves for a drug — is not
-a report. Do not render one for it: call the gDRplots function, save the
-figure to a file, and give the path.
+A request for a specific figure (one heatmap, the curves for a drug) is not
+a request for a report. Do not render a report for it: call the gDRplots
+function, save the figure to a file and give the path.
 
-**Use gDRplots. Do not hand-roll a plot with ggplot2.** Those functions apply
-the conventions a gDR figure carries: `±Inf` capped at the tested range,
-iso levels, RV kept distinct from GR. A hand-rolled plot drops them silently,
-so it looks right and disagrees with gDR's report.
+**Use gDRplots. Do not write plotting code with ggplot2.** The gDRplots
+functions apply the conventions of a gDR figure: infinite values (`Inf` and `-Inf`) capped at the
+tested range, iso levels, and RV kept distinct from GR. Custom plotting code
+omits them without a warning, and the figure then disagrees with the gDR
+report.
 
 gDRplots is the reference, not this skill: `ls("package:gDRplots")` lists what
 there is, `args()` and `?` give the current signature, and the `prep_dt_*`
@@ -57,15 +58,14 @@ helpers shape the data first.
 
 ## Prerequisites
 
-- **Packages.** Before running anything, read `environment.yml` next to this
-  file. Install each package that is missing or does not meet the version
-  listed there with `BiocManager::install()`, from the Bioconductor release
-  named under `sources:` (the development version until it is released), or from
-  the GitHub organisation named there.
-- **A gDR-processed MAE**, reachable as a `.qs2` by the time the report runs.
-  Where it comes from is not this skill's concern.
+- **Packages.** Read `environment.yml` next to this file before running
+  anything. Install each package that is missing or older than the version
+  listed there, with `BiocManager::install()`, from the Bioconductor release
+  named under `sources:` or from the GitHub organization named there.
+- **A gDR-processed MAE**, reachable as a `.qs2` file when the report runs.
+  The origin of the file is outside the scope of this skill.
 
-## When to Use
+## When to use
 
 - There is a processed MAE and the user wants its plots and tables as files.
 - The user mentions: dose-response curves, IC50 or xc50 heatmap, metric
@@ -75,20 +75,19 @@ When there is no MAE to plot yet, use `gdr_process_input_data` to build one
 from raw plate files, or `gdr_data_manipulation` to merge, filter or rename
 one first.
 
-## Required Parameters
+## Required parameters
 
 | Parameter | Type | Description |
 |---|---|---|
 | `mae_file` | string | Path to a gDR-processed MAE saved as `.qs2` |
 | `project_name` | string | Label for the output folder `gDR_analysis_<project_name>`. Non-empty, no whitespace or path separators |
 
-## Optional Parameters
+## Optional parameters
 
-From `drugs_of_interest` to `plots_to_generate`, and `table_format`, these are
-gDR's own report selections under gDR's names: `?gDR::run_report`, under
-`extra_render_params`, is the reference for their values, and gDR stops on a
-value it does not know. Leaving a selection unset keeps everything for it;
-there is no `"all"` value.
+The parameters `drugs_of_interest` to `plots_to_generate`, and `table_format`,
+are report selections. They use the names of `?gDR::run_report`, which lists
+their values under `extra_render_params`, and gDR stops on a value that it does
+not know. An unset selection keeps everything; there is no `"all"` value.
 
 | Parameter | Default | Description |
 |---|---|---|
@@ -107,7 +106,7 @@ there is no `"all"` value.
 | `verbose_mode` | from the selections | `TRUE` draws curves per drug and per cell line and the per-cell-line synergy panels; `FALSE` replaces them with heatmap summaries. Left unset, `TRUE` when any `*_of_interest` is set, `FALSE` otherwise |
 | `viz_format` | `"svg"` | `"svg"` or `"png"` |
 | `table_format` | `c("xlsx", "csv")` | Assay tables as workbooks, CSVs, or both |
-| `render` | `TRUE` | `FALSE` writes the parameterised `.Rmd` and stops, to read it or render it elsewhere |
+| `render` | `TRUE` | `FALSE` writes the parameterized `.Rmd` and stops, to read it or render it elsewhere |
 
 **Available `plots_to_generate` sections.** The `scales with` column is how many
 plots the section emits, per normalization type, which is what Execution step 3
@@ -116,13 +115,13 @@ uses to estimate the volume.
 | Section | What it produces | Scales with |
 |---|---|---|
 | `sa_drc_by_drug` | single-agent curves grouped by drug; with `verbose_mode` off, a response heatmap per drug | **drugs** |
-| `sa_drc_by_cl` | single-agent curves grouped by cell line | **cell lines** — only with `verbose_mode` |
+| `sa_drc_by_cl` | single-agent curves grouped by cell line | **cell lines** (only with `verbose_mode`) |
 | `sa_heatmap` | single-agent fitted-metric heatmaps with annotations | `sa_metrics` |
 | `sa_boxplot_cl` | single-agent metric boxplots by cell line | `sa_metrics` |
 | `sa_boxplot_drug` | single-agent metric boxplots by drug | `sa_metrics` |
 | `sa_boxplot_tissue` | single-agent metric boxplots by tissue | `sa_metrics` |
 | `combo_drc` | combination curve panels per cell line; with `verbose_mode` off, a response heatmap per drug pair | **cell lines**, or **drug pairs** with `verbose_mode` off |
-| `combo_metrics_panel` | synergy panels — smooth, excess, isobologram, CI | **cell lines x drug pairs** — only with `verbose_mode` |
+| `combo_metrics_panel` | synergy panels: smooth, excess, isobologram, CI | **cell lines x drug pairs** (only with `verbose_mode`) |
 | `combo_isoref` | reference isobologram panels | **excess metrics x drug pairs with an isobologram** |
 | `combo_layouts` | a table of each drug pair's layout: matrix, co-dilution or co-treatment | no plots |
 | `combo_codilution` | curves per co-dilution series, xc50 and AOC heatmaps, synergy heatmaps | **co-dilution series** |
@@ -134,13 +133,13 @@ uses to estimate the volume.
 
 The seven in bold grow with the dataset and are where the volume comes from. The
 other nine are bounded by the metric lists, a handful of plots each whatever
-the dataset size. When a report needs to be smaller, cut from the seven.
+the dataset size. To reduce the size of a report, restrict the seven sections that scale with the dataset.
 
 gDR detects each drug pair's layout itself. The co-dilution and co-treatment
 sections draw only the pairs of their layout and are left out when there are
 none; isobolograms need a matrix.
 
-## Mandatory Rules
+## Mandatory rules
 
 These rules apply throughout all execution steps. Violating any of them
 risks producing incorrect or misleading results.
@@ -148,20 +147,20 @@ risks producing incorrect or misleading results.
 **Use the gDR packages; do not reimplement them.** Before writing code that
 touches a gDR object, find the function that already does it: figures come from
 `gDRplots`, extraction and identifiers from `gDRutils`, processing from
-`gDRcore`. List and check before you write — `ls("package:gDRplots")`, then
-`args()` or `?` for the signature. Loading these is slow, so allow for it
-rather than giving up and writing your own.
+`gDRcore`. List and check before writing code: `ls("package:gDRplots")`, then
+`args()` or `?` for the signature. Loading the packages takes time; wait for
+the load to finish.
 
 1. **The report is gDR's; run it through the bundled script.**
    `scripts/gdr_generate_plots_and_tables.R` calls `gDR::build_report_rmd()`
-   and renders what it writes. Change only its USER CONFIGURATION block. A
+   and renders what it writes. Change only its `USER CONFIGURATION` block. A
    hand-written report, or an edited copy of gDR's template, is not the same
-   analysis even when it looks similar. If the script cannot run here, solving
-   that is fine; writing your own report instead is not.
+   analysis even when it looks similar. If the script cannot run, resolve the
+   cause. Do not write a substitute report.
 
 2. **Use metric keys, not human-readable names.** `sa_metrics` takes `xc50`,
-   `x_mean`, `x_max`, `x_AOC`, `x_AOC_range` — never `"IC50"`, `"Emax"` or
-   `"AUC"`, which are not valid values.
+   `x_mean`, `x_max`, `x_AOC`, `x_AOC_range`. The values `"IC50"`, `"Emax"` and
+   `"AUC"` are not valid.
 
 3. **Use only valid `plots_to_generate` values.** Only section names from the
    table above. Do not invent section names.
@@ -183,13 +182,13 @@ rather than giving up and writing your own.
 
 ## Bundled files
 
-- `scripts/gdr_generate_plots_and_tables.R` — checks the environment, passes
+- `scripts/gdr_generate_plots_and_tables.R`: checks the environment, passes
   the selections to `gDR::build_report_rmd()`, renders the result, and prints
   the paths and counts.
 
 ## Execution
 
-1. **Get hold of the MAE.** The report reads a gDR-processed
+1. **Obtain the MAE.** The report reads a gDR-processed
    `MultiAssayExperiment` from a `.qs2` path. An object loaded in the R session
    can be saved with `qs2::qs_save()`.
 
@@ -216,7 +215,7 @@ rather than giving up and writing your own.
    number of normalizations, and show the two groups separately:
 
    ```
-   Report scope — all 16 sections, normalizations: RV, GR
+   Report scope: all 16 sections, normalizations: RV, GR
    Dataset: 3 drugs, 34 cell lines, 12 drug pairs (all matrix, 8 with an isobologram)
    verbose_mode: OFF (no subsetting requested)
 
@@ -228,7 +227,7 @@ rather than giving up and writing your own.
      combo_isoref          3 metrics x 8 pairs             24
      combo_codilution      per series         left out (no co-dilution pairs)
      combo_cotreatment     per pair           left out (no co-treatment pairs)
-   Fixed by your metric choices
+   Fixed by the metric choices
      sa_heatmap, sa_boxplot_cl / _drug / _tissue           20
      combo_heatmap, combo_boxplot_cl / _drug / _tissue      8
                                                           ---
@@ -240,21 +239,21 @@ rather than giving up and writing your own.
    ```
 
    Report the plot count as a count. Size and runtime scale with it but depend
-   on the plots, so give them as rough magnitudes or not at all — do not state
+   on the plots, so give them as rough magnitudes or not at all. Do not state
    megabytes or minutes as though they were measured.
 
-4. **Confirm.** Present a full parameter summary — every non-default value —
+4. **Confirm.** Present a full parameter summary (every non-default value)
    together with the volume estimate from step 3, and wait for the user to
    approve it before writing or rendering anything. A wrong parameter is
-   expensive to discover afterwards.
+   costly to correct after the render.
 
    **The estimate informs; it does not gate.** The default is every section the
    data supports, and approval or silence proceeds with exactly that.
 
-   When the estimate is large — more than about a hundred plots — add a
-   recommendation to that same message rather than a second question. Name
-   which of the dataset-scaled sections would cut the most, and say what each
-   is worth:
+   When the estimate is large (more than about a hundred plots), add a
+   recommendation to that same message and do not ask a second question. Name
+   the dataset-scaled sections that would reduce the count the most, and state
+   the reduction for each:
 
    > `combo_isoref` is 48 of the 134 plots here. Dropping it, or narrowing to a
    > few drug pairs, is the biggest single saving. Leaving out GR halves
@@ -264,23 +263,23 @@ rather than giving up and writing your own.
 
 5. **Parameterize the script.** Write `scripts/gdr_generate_plots_and_tables.R`
    to the working directory as `gdr_generate_plots_and_tables_<project_name>.R`
-   and fill in **only** the USER CONFIGURATION block with the approved values.
+   and fill in only the `USER CONFIGURATION` block with the approved values.
    Leave a parameter at its default rather than spelling the default out.
 
 6. **Run it**: `Rscript gdr_generate_plots_and_tables_<project_name>.R`. A full
-   render is a long job and it is silent while it works. Give it a generous
-   timeout and do not kill it on silence alone. If the command runner here
-   limits how long a command may take and the render is longer, run it in the
-   background or as a batch job and watch for the summary it prints at the end.
+   render is a long job and prints nothing while it works. Set a long timeout
+   and do not stop the render because of the silence. If the command runner
+   limits the duration of a command and the render takes longer, run it in the
+   background or as a batch job and read its output until the summary appears.
    Start `Rscript` with the library path of the R session in which packages
    were checked or installed (set `R_LIBS` to that session's
    `paste(.libPaths(), collapse = ":")`), and check that the `Loaded:` line
-   the script prints names the versions you expect. A plain `Rscript` can pick
+   the script prints names the expected versions. A plain `Rscript` can pick
    up older copies elsewhere on the path.
 
-   gDR warns, as the script runs, about a selection the data does not have — an
-   iso level, a name — and leaves out the sections a selection empties. Pass
-   those warnings on.
+   gDR warns, as the script runs, about a selection that the data does not have
+   (an iso level or a name) and leaves out the sections that a selection
+   empties. Pass those warnings on.
 
 7. **Report** the run directory, the HTML report, and the counts of plots and
    tables, with their paths, as the script printed them. Compare the plot count
@@ -292,16 +291,16 @@ the script writes the `.Rmd` and prints the command that renders it. A plain
 
 ## Outputs
 
-The run directory is versioned the way every gDR report is: `v1`, `v2`, … for
+The run directory is versioned the way every gDR report is: `v1`, `v2` and so on for
 each new run, with a `_verbose` suffix in verbose mode, and a `current` (or
 `current_verbose`) link to the latest one that rendered.
 
 ```
-gdr_generate_plots_and_tables_<project_name>.R     the parameterised script, re-runnable
+gdr_generate_plots_and_tables_<project_name>.R     the parameterized script, re-runnable
 gDR_analysis_<project_name>/
   current -> v1                                    current_verbose -> v1_verbose in verbose mode
   v1/
-    3-analysis.Rmd                                 parameterised by gDR, re-renderable
+    3-analysis.Rmd                                 parameterized by gDR, re-renderable
     3-analysis.html                                the rendered report
     plots/                                         every plot, as svg or png
     tables/
@@ -316,31 +315,29 @@ gDR_analysis_<project_name>/
 Combination outputs appear only when the MAE has a combination experiment. The
 script prints the files it actually wrote; report those rather than this list.
 
-## Definition of a Successful Response
+## Completion criteria
 
 Before declaring the run complete, verify all of the following:
 
-- `mae_file` pointed at an existing `.qs2` that loaded as a
-  `MultiAssayExperiment`.
-- The user saw and approved a full parameter summary, including the plot-count
-  estimate, before anything was written or rendered.
-- Every section the data supported was generated, unless the user asked for it
-  to be dropped. A smaller report is their choice, never a default.
+- `mae_file` is an existing `.qs2` file that loads as a `MultiAssayExperiment`.
+- The user has seen and approved a full parameter summary, including the
+  plot-count estimate, before anything is written or rendered.
+- Every section that the data supports is generated, unless the user asked for
+  it to be dropped. A smaller report is the choice of the user and never a
+  default.
 - The plot count in the final reply is close to the estimate, and any gap is
-  explained — a section with no data behind it, or one the user dropped.
-- The parameterised `.Rmd` and the rendered `.html` exist in the run directory,
-  and `plots/` and `tables/` are populated for every section that had data
-  behind it.
-- Any warning gDR raised about the selections was passed on.
-- The reply states the output paths and counts, and says what, if anything, had
-  to be worked around.
+  explained (a section without data, or a section that the user dropped).
+- The parameterized `.Rmd` file and the rendered `.html` file exist in the run
+  directory, and `plots/` and `tables/` are populated for every section that has
+  data.
+- Every warning that gDR raises about the selections is passed on.
+- The reply states the output paths and counts, and lists every deviation from
+  the approved parameters.
 
-## Where to get help
+## Support
 
-The first time a gDR skill runs in a conversation, tell the user **once** that
-questions, requests and problems with gDR or the gDR skills go to the gDR
-issue tracker, **https://github.com/gdrplatform/gDR/issues**. Say it again if
-they ask for help, or where to report something.
-
-Otherwise do not repeat it — including when another gDR skill runs later in
-the same conversation.
+Direct questions, requests and problems with gDR or the gDR skills to the gDR
+issue tracker, **https://github.com/gdrplatform/gDR/issues**. State this once
+per conversation, when the first gDR skill runs, and again only when the user
+asks for help or for the place to report a problem. Do not refer the user to
+the issue tracker in place of completing the task.

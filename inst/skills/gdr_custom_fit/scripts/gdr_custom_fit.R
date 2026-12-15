@@ -1,10 +1,10 @@
 # =============================================================================
-# gDR — fit an existing dataset with a model other than the pipeline's own
+# gDR: fit an existing dataset with a model other than the pipeline's own
 # =============================================================================
 #
 # A processed MultiAssayExperiment in, the same object out with one assay
 # added: the result of applying a fit function to one of its experiments.
-# The pipeline's own Metrics assay is left alone unless you say otherwise.
+# The pipeline's own Metrics assay is not modified unless allow_metrics_replace is TRUE.
 #
 # The fit is recorded in the object's provenance, so it can be replayed with
 # gDRutils::refit_from_provenance().
@@ -27,8 +27,8 @@ mae_file     <- ""
 experiment   <- ""
 
 # -- Required: the fit function, one way or the other -------------------------
-# fit_fn_name is an entry from the catalogue the script prints, e.g.
-# "bliss_fit_fn". fit_fn_file is a path to a file you wrote that defines
+# fit_fn_name is an entry from the catalog the script prints, e.g.
+# "bliss_fit_fn". fit_fn_file is a path to a file that defines
 # fit_fn(). Set exactly one; the script stops if both or neither are set.
 #
 # A supplied file must define fit_fn, taking one data.table and returning a
@@ -52,7 +52,7 @@ output_file  <- ""
 summary_fn    <- NULL
 summary_assay <- NULL
 
-# -- Optional: arguments and merge behaviour ----------------------------------
+# -- Optional: arguments and merge behavior ----------------------------------
 # fit_args reaches fit_fn after the data and is recorded in the provenance,
 # which a closure would not be. merge = "merge" upserts on fit_source;
 # "replace" overwrites the whole assay and is refused on Metrics unless
@@ -63,12 +63,12 @@ allow_metrics_replace <- FALSE
 
 # -- Optional: the solver, for a fit function that takes one ------------------
 # A fit function with a `solver` argument hands the curve to a solver, the
-# optimiser that finds its parameters. NULL keeps the function's own default.
+# optimizer that finds its parameters. NULL keeps the function's own default.
 # Otherwise give a name from the solver list the script prints, which is read
 # from gDRutils::get_solver_info(). Refused for a function that takes none.
 solver                <- NULL
 
-# -- Optional: a solver of your own -------------------------------------------
+# -- Optional: a user-written solver ------------------------------------------
 # Only when the user has asked to write one. solver_file is a path to a file
 # that defines solver_fn(conc, x, model, control), with the contract of
 # gDRutils::solver_drc(): it returns list(params = c(h =, x_inf =, x_0 =,
@@ -93,7 +93,7 @@ suppressPackageStartupMessages({
 
 # Which copies were loaded, and from where. An Rscript started outside the R session in
 # which packages were installed or checked can find older copies elsewhere on the
-# library path; compare this line with the versions you expect before trusting a run.
+# library path; compare this line with the expected versions before relying on the run.
 .report_loaded <- function(pkgs) {
   pkgs <- pkgs[nzchar(vapply(pkgs, function(p) system.file(package = p), character(1)))]
   message("Loaded: ", paste(vapply(pkgs, function(p) {
@@ -103,11 +103,10 @@ suppressPackageStartupMessages({
 .report_loaded(c("gDRutils", "gDRcore"))
 
 # gDRcore provides the combination fits and registers them. A fit function is
-# only in the catalogue once the package providing it has been loaded.
+# only in the catalog once the package providing it has been loaded.
 .have_gdrcore <- requireNamespace("gDRcore", quietly = TRUE)
 
-# Name the stage that failed and a likely cause. A fit that dies three
-# experiments deep otherwise reports an error about assay dimnames.
+# Report the name of the failed stage and a probable cause in addition to the R error.
 .try_step <- function(label, hint, expr) {
   tryCatch(expr, error = function(e) {
     message("\n[FAIL] ", label)
@@ -134,8 +133,8 @@ suppressPackageStartupMessages({
 # 3. PRE-FLIGHT
 # -----------------------------------------------------------------------------
 
-# Each of these catches, in seconds, something that would otherwise fail many
-# minutes in with an error pointing at the wrong thing.
+# These checks detect input errors before the long computation starts, where the
+# resulting error message would otherwise name a different cause.
 
 for (nm in c("mae_file", "experiment", "output_assay", "fit_source",
              "output_file")) {
@@ -192,8 +191,8 @@ profiles <- gDRutils::get_fit_profiles()
 if (!experiment %in% names(profiles)) {
   stop("No fit profile for experiment '", experiment, "'. Registered: ",
        toString(names(profiles)),
-       ". A profile defines how the experiment is sliced; registering one is ",
-       "a decision for the gDR platform, not for this run.", call. = FALSE)
+       ". A profile defines how the experiment is sliced, and none is registered ",
+       "for this experiment.", call. = FALSE)
 }
 profile <- profiles[[experiment]]
 
@@ -209,23 +208,23 @@ if (!profile$input_assay %in% SummarizedExperiment::assayNames(se)) {
 # 4. RUN
 # -----------------------------------------------------------------------------
 
-catalogue <- gDRutils::get_fit_fns(data_type = experiment)
-if (is.null(catalogue) || NROW(catalogue) == 0L) {
-  catalogue_txt <- "none"
+catalog <- gDRutils::get_fit_fns(data_type = experiment)
+if (is.null(catalog) || NROW(catalog) == 0L) {
+  catalog_txt <- "none"
 } else {
-  catalogue_txt <- toString(paste0(catalogue$name,
-                                   ifelse(catalogue$available, "", " (unavailable)")))
+  catalog_txt <- toString(paste0(catalog$name,
+                                   ifelse(catalog$available, "", " (unavailable)")))
 }
-message("Fit functions for '", experiment, "': ", catalogue_txt)
+message("Fit functions for '", experiment, "': ", catalog_txt)
 
 if (.named) {
   fit_fn <- .try_step(
     label = paste0("resolve fit function '", fit_fn_name, "'"),
-    hint  = "the name is not exported here; check the catalogue printed above",
+    hint  = "the name is not exported here; check the catalog printed above",
     expr  = gDRutils::get_fit_fn(fit_fn_name)
   )
-  if (fit_fn_name %in% catalogue$name &&
-      !isTRUE(catalogue$available[catalogue$name == fit_fn_name])) {
+  if (fit_fn_name %in% catalog$name &&
+      !isTRUE(catalog$available[catalog$name == fit_fn_name])) {
     stop("'", fit_fn_name, "' is registered but cannot run here.", call. = FALSE)
   }
 } else {
@@ -257,7 +256,7 @@ if (!is.null(summary_fn)) {
   summary_fn_obj <- .try_step(
     label = paste0("resolve summary function '", summary_fn, "'"),
     hint  = "the name is not exported by gDRutils or gDRcore",
-    expr  = if (summary_fn %in% catalogue$name) {
+    expr  = if (summary_fn %in% catalog$name) {
       gDRutils::get_fit_fn(summary_fn)
     } else if (.have_gdrcore && summary_fn %in% getNamespaceExports("gDRcore")) {
       getExportedValue("gDRcore", summary_fn)
@@ -416,7 +415,7 @@ if (.filed) {
     ref_se <- .try_step(
       label = "validation gate: reference fit",
       hint  = paste("the reference fit itself failed, so the problem is the",
-                    "object or the framework, not the function you supplied"),
+                    "object or the framework and not the function supplied"),
       expr  = gDRutils::apply_fit(
         se           = se,
         fit_fn       = getExportedValue(reference$pkg, reference$fn),
@@ -587,12 +586,12 @@ if (!is.null(coverage)) {
 }
 if (!is.na(n_failed)) {
   cat("\nDid not converge: ", n_failed, " of ",
-      NROW(out_dt), " rows — report these, do not read their parameters.\n",
+      NROW(out_dt), " rows. Report these rows and do not interpret their parameters.\n",
       sep = "")
 }
 if (!is.na(n_extrap) && n_extrap > 0L) {
   cat("ec50 extrapolated: ", n_extrap, " of ", NROW(out_dt),
-      " rows — outside the concentrations tested, so not a potency.\n",
+      " rows. The values lie outside the tested concentrations and are not potencies.\n",
       sep = "")
 }
 if (!is.null(fit_types)) {

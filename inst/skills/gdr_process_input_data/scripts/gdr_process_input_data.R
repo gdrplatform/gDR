@@ -1,5 +1,5 @@
 # =============================================================================
-# gDR — raw plate files to a processed MultiAssayExperiment
+# gDR: raw plate files to a processed MultiAssayExperiment
 # =============================================================================
 #
 # Manifest + treatment templates + raw plate readings, through gDR's own
@@ -27,9 +27,9 @@
 project_name <- ""
 
 # -- Required: the three input roles ------------------------------------------
-# Confirm each role with the user. Do not infer a role from a filename — a
-# template read as a manifest fails deep in the pipeline with an error that
-# points somewhere else entirely.
+# Confirm each role with the user. Do not infer a role from a filename: a
+# template read as a manifest fails several stages later, with an error message
+# that names a different cause.
 #
 #   manifest_file  : one manifest file        (.xlsx or .tsv)
 #   template_files : treatment templates      (.xlsx), one or more
@@ -64,7 +64,7 @@ suppressPackageStartupMessages({
 
 # Which copies were loaded, and from where. An Rscript started outside the R session in
 # which packages were installed or checked can find older copies elsewhere on the
-# library path; compare this line with the versions you expect before trusting a run.
+# library path; compare this line with the expected versions before relying on the run.
 .report_loaded <- function(pkgs) {
   pkgs <- pkgs[nzchar(vapply(pkgs, function(p) system.file(package = p), character(1)))]
   message("Loaded: ", paste(vapply(pkgs, function(p) {
@@ -77,9 +77,8 @@ suppressPackageStartupMessages({
 sa_name    <- get_supported_experiments("sa")
 combo_name <- get_supported_experiments("combo")
 
-# Run a pipeline stage so that a failure says which stage failed and what
-# usually causes it. Without this the user sees a bare R error from four calls
-# deep with nothing identifying the step it came from.
+# Run a pipeline stage so that a failure reports the name of the stage and its
+# probable cause in addition to the R error.
 .try_step <- function(label, hint, expr) {
   tryCatch(expr, error = function(e) {
     message("\n[FAIL] ", label)
@@ -104,8 +103,8 @@ combo_name <- get_supported_experiments("combo")
 )
 
 # Confirm the assembled MAE is one the downstream skills can actually read.
-# Processing can succeed and still leave an experiment that fails validation,
-# and finding that out here is much cheaper than finding it out mid-render.
+# Processing can succeed and still leave an experiment that fails validation.
+# Detecting this here avoids a failure during rendering.
 .validate_gDR_MAE <- function(mae) {
   checkmate::assert_class(mae, "MultiAssayExperiment")
   supported_exp <- intersect(names(mae), c(sa_name, combo_name))
@@ -122,14 +121,14 @@ combo_name <- get_supported_experiments("combo")
     if (exp_name == combo_name) {
       checkmate::assert_subset(c("Metrics", "scores"),
                                SummarizedExperiment::assayNames(se))
-      # excess/isobolograms only power the isobologram panels downstream, so
-      # their absence is worth saying out loud but is not a failure.
+      # excess/isobolograms only provide the isobologram panels downstream, so
+      # their absence is reported but is not a failure.
       missing_iso <- setdiff(c("excess", "isobolograms"),
                              SummarizedExperiment::assayNames(se))
       if (NROW(missing_iso) > 0) {
         message("NOTE: combination experiment lacks assay(s): ",
                 toString(missing_iso),
-                " — isobologram/excess panels will be skipped downstream.")
+                "; the isobologram and excess panels are omitted downstream.")
       }
     }
   }
@@ -140,8 +139,8 @@ combo_name <- get_supported_experiments("combo")
 # -----------------------------------------------------------------------------
 # 3. PRE-FLIGHT
 # -----------------------------------------------------------------------------
-# Each of these catches, in seconds, something that would otherwise fail many
-# minutes in with an error pointing at the wrong thing.
+# These checks detect input errors before the long computation starts, where the
+# resulting error message would otherwise name a different cause.
 
 if (!nzchar(project_name) || grepl("[/\\\\[:space:]]", project_name)) {
   stop("project_name must be non-empty and contain no whitespace or path ",
@@ -231,7 +230,7 @@ message("Experiments identified: ",
 
 .try_step(
   label = "validate assembled MAE",
-  hint  = paste("a pipeline stage produced an incomplete experiment — check",
+  hint  = paste("a pipeline stage produced an incomplete experiment; check",
                 "the [FAIL] messages above, if any"),
   expr  = .validate_gDR_MAE(mae)
 )

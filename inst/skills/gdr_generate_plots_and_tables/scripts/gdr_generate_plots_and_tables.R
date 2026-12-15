@@ -1,18 +1,18 @@
 # =============================================================================
-# gDR — plots and tables for a processed MultiAssayExperiment
+# gDR: plots and tables for a processed MultiAssayExperiment
 # =============================================================================
 #
 # A processed MAE in; gDR's own analysis report out: the HTML report, every
 # plot as a file, and the assay tables as workbooks and CSVs.
 #
 # The report is gDR's, not this script's. gDR::build_report_rmd() writes the
-# parameterised analysis .Rmd from the templates gDR ships, and this script
+# parameterized analysis .Rmd from the templates gDR ships, and this script
 # renders it. Everything the report can be asked to draw is a selection passed
 # through `extra_render_params`; ?gDR::run_report lists them and their values,
 # and gDR stops on a value it does not know.
 #
 # Deliverable: the run directory printed at the end. It holds the
-# parameterised .Rmd (re-runnable with rmarkdown::render()), the rendered
+# parameterized .Rmd (re-runnable with rmarkdown::render()), the rendered
 # .html, plots/, tables/ and gDR_data/.
 #
 # Edit only the USER CONFIGURATION block. Everything below it is the run.
@@ -63,7 +63,7 @@ verbose_mode <- NULL
 viz_format   <- "svg"              # "svg" or "png"
 table_format <- c("xlsx", "csv")   # "xlsx", "csv", or both
 
-# FALSE writes the parameterised .Rmd and stops, so it can be read or rendered
+# FALSE writes the parameterized .Rmd and stops, so it can be read or rendered
 # elsewhere. TRUE renders it as well.
 render <- TRUE
 
@@ -74,12 +74,12 @@ render <- TRUE
 options(warn = 1)  # gDR warns about selections the data does not have; show them as they happen
 
 # -----------------------------------------------------------------------------
-# 2. Checks — all before anything is written
+# 2. Checks, all run before anything is written
 # -----------------------------------------------------------------------------
 
 # Which copies were loaded, and from where. An Rscript started outside the R session in
 # which packages were installed or checked can find older copies elsewhere on the
-# library path; compare this line with the versions you expect before trusting a run.
+# library path; compare this line with the expected versions before relying on the run.
 .report_loaded <- function(pkgs) {
   pkgs <- pkgs[nzchar(vapply(pkgs, function(p) system.file(package = p), character(1)))]
   message("Loaded: ", paste(vapply(pkgs, function(p) {
@@ -112,7 +112,7 @@ if (!is.null(verbose_mode) && !isTRUE(verbose_mode) && !isFALSE(verbose_mode)) {
 # -----------------------------------------------------------------------------
 
 # An empty selection means "keep everything", which gDR spells as leaving the
-# entry out — there is no "all" value.
+# entry out; there is no "all" value.
 data_selection <- Filter(length, list(
   drugs_of_interest      = drugs_of_interest,
   cell_lines_of_interest = cell_lines_of_interest,
@@ -163,7 +163,7 @@ run_dir <- dirname(rmd_files[[1]])
 html_files <- character(0)
 if (render) {
   for (rmd in rmd_files) {
-    message("Rendering ", basename(rmd), " — long and quiet; do not stop it on silence alone.")
+    message("Rendering ", basename(rmd), ". The render is slow and prints nothing until it finishes.")
     html <- sub("\\.Rmd$", ".html", rmd)
     rmarkdown::render(rmd, output_file = html, quiet = TRUE,
                       envir = new.env(parent = globalenv()))
@@ -174,7 +174,7 @@ if (render) {
 }
 
 # -----------------------------------------------------------------------------
-# 6. Report what was produced — paths and counts only
+# 6. Report what was produced: paths and counts only
 # -----------------------------------------------------------------------------
 
 .files <- function(dir) {

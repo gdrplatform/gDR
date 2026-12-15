@@ -1,17 +1,17 @@
 # =============================================================================
-# gDR — Incucyte time-course: raw exports to the gDR growth-rate report
+# gDR: Incucyte time-course: raw exports to the gDR growth-rate report
 # =============================================================================
 #
 # Runs gDR's own Incucyte report, `gDR::run_report()` with the templates in
 # system.file("report_templates/incucyte", package = "gDR"), in two phases:
 #
-#   phase = "draft"    — report steps 1-2: import, processing and QC. Writes
-#                        the MAE and a draft analysis config listing every
-#                        treatment and cell line found, then stops so the
-#                        time windows can be chosen against the data.
-#   phase = "analysis" — report step 3: growth rates per time window, the
-#                        cell-count curves and the growth-rate tables, from
-#                        the config the user agreed to.
+#   phase = "draft":    report steps 1-2: import, processing and QC. Writes
+#                       the MAE and a draft analysis config listing every
+#                       treatment and cell line found, then stops so the
+#                       time windows can be chosen against the data.
+#   phase = "analysis": report step 3: growth rates per time window, the
+#                       cell-count curves and the growth-rate tables, from
+#                       the config the user agreed to.
 #
 # The report is the deliverable. Nothing here re-implements an analysis step:
 # this script prepares the arguments, checks them, and calls run_report().
@@ -31,7 +31,7 @@ phase <- "draft"
 
 # -- Required: output label ---------------------------------------------------
 # Short label for the output folder (gDR_timecourse_<project_name>). Non-empty,
-# no whitespace or path separators. The same value in both phases — it is how
+# no whitespace or path separators. The same value in both phases: it is how
 # the analysis phase finds the report the draft phase started.
 project_name <- ""
 
@@ -39,7 +39,7 @@ project_name <- ""
 # Confirm each role with the user; do not infer it from a filename.
 #
 #   manifest_file  : one manifest (.xlsx) with Barcode, Template, clid and a
-#                    Duration column — it may be empty, the time points come
+#                    Duration column; it may be empty, the time points come
 #                    from the exports
 #   template_files : treatment templates (.xlsx), one or more
 #   results_files  : Incucyte exports (.xlsx, .csv or .tsv), one per plate,
@@ -49,9 +49,8 @@ template_files <- c()
 results_files <- c()
 
 # -- Optional: annotation tables ----------------------------------------------
-# CSVs with drug and cell-line annotations. Without them the labels stay as
-# Gnumbers and clids, unless an annotation package is set with the
-# gDRcore.annotation_package option.
+# CSVs with drug and cell-line annotations. Without them the identifiers
+# (Gnumber and clid) are used as labels.
 drug_annotation_file <- NULL
 cell_line_annotation_file <- NULL
 
@@ -76,7 +75,7 @@ suppressPackageStartupMessages({
 
 # Which copies were loaded, and from where. An Rscript started outside the R session in
 # which packages were installed or checked can find older copies elsewhere on the
-# library path; compare this line with the versions you expect before trusting a run.
+# library path; compare this line with the expected versions before relying on the run.
 .report_loaded <- function(pkgs) {
   pkgs <- pkgs[nzchar(vapply(pkgs, function(p) system.file(package = p), character(1)))]
   message("Loaded: ", paste(vapply(pkgs, function(p) {
@@ -102,7 +101,7 @@ template_dirs <- c(file.path(templates, "incucyte"), templates)
 .report_dir <- function() {
   current <- file.path(project_dir, "current")
   if (!dir.exists(current)) {
-    stop("No report in ", project_dir, " — run the draft phase first.")
+    stop("No report in ", project_dir, ". Run the draft phase first.")
   }
   normalizePath(current)
 }
@@ -114,7 +113,7 @@ template_dirs <- c(file.path(templates, "incucyte"), templates)
        call. = FALSE)
 }
 
-# Treatment labels and time points the way step 3 builds them: the
+# Treatment labels and time points the way report step 3 builds them: the
 # time-course assay of gDR_mae.qs2 through gDR::add_treatment_column(). The
 # draft's own windows are template defaults, not read from the data, and can
 # lie outside it. Rates are fitted per well, so coverage is counted per plate,
@@ -237,13 +236,13 @@ if (phase == "analysis") {
   step3 <- .step3_data(report_dir)
   timepoints <- .timepoints(step3)
 
-  # Every check below guards a failure that step 3 does not report: a window
+  # Every check below guards a failure that report step 3 does not report: a window
   # outside the data, an unmatched label or an unknown cell line all give a
   # green report with empty or missing plots.
   problems <- character(0)
 
-  # step 3 stops without cell lines, but only after the import and the plots;
-  # it also accepts the older single `cell_line` key
+  # Report step 3 stops without cell lines, but only after the import and the plots.
+  # It also accepts the single `cell_line` key.
   if (length(config$cell_lines) > 0) {
     target_cl <- config$cell_lines
   } else {
@@ -253,11 +252,11 @@ if (phase == "analysis") {
     problems <- c(problems, "cell_lines is required")
   }
 
-  # step 3 reads early, mid and late only; any other window would be ignored
+  # Report step 3 reads early, mid and late only; any other window would be ignored.
   periods <- grep("_period$", names(config), value = TRUE)
   unread <- setdiff(periods, c("early_period", "mid_period", "late_period"))
   if (length(unread) > 0) {
-    problems <- c(problems, paste("windows step 3 does not read:", toString(unread)))
+    problems <- c(problems, paste("windows that report step 3 does not read:", toString(unread)))
   }
   periods <- intersect(periods, c("early_period", "mid_period", "late_period"))
   for (p in c("early_period", "late_period")) {
@@ -271,9 +270,9 @@ if (phase == "analysis") {
       problems <- c(problems, sprintf("%s must be c(start, end) with start < end", p))
       next
     }
-    # windows are half-open [start, end), as in gDRcore; a growth rate is a
-    # slope fitted per well, so every plate needs at least two time points -
-    # a plate with fewer gets NA rates, which the averages then drop silently
+    # Windows are half-open [start, end), as in gDRcore. A growth rate is a
+    # slope fitted per well, so every plate needs at least two time points.
+    # A plate with fewer gets NA rates, which the averages then drop without a warning.
     n_in <- timepoints[get(col_cellline) %in% target_cl,
                        .(n = sum(get(col_duration) >= w[1] & get(col_duration) < w[2])),
                        by = c(col_cellline, "plate")]

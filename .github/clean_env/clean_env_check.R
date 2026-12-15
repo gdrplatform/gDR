@@ -2,7 +2,7 @@
 #
 # Runs inside bioconductor/bioconductor_docker:devel (see run_clean_env.sh). Installs only from
 # Bioconductor devel and CRAN, as a user with nothing else set up would. Then runs each skill the
-# way an agent would — script copied, its USER CONFIGURATION block filled in, run with Rscript —
+# way an agent would (script copied, its USER CONFIGURATION block filled in, run with Rscript)
 # on public test data only.
 #
 # Each skill runs against its own library: the gDR stack shared by all of them, plus only the
@@ -34,7 +34,7 @@ if (!requireNamespace("yaml", quietly = TRUE)) install.packages("yaml")
 
 .log <- function(...) cat(format(Sys.time(), "%H:%M:%S"), " ", ..., "\n", sep = "")
 
-# --- What the image already had, before we installed anything -------------------------------
+# --- Packages present in the image before installation -------------------------------------
 preinstalled <- EXTRAS[vapply(EXTRAS, function(p) nzchar(system.file(package = p)), logical(1))]
 .log("R ", R.version.string, "; Bioconductor ", as.character(BiocManager::version()))
 .log("Extras already in the image: ", if (length(preinstalled)) toString(preinstalled) else "none")
@@ -146,7 +146,7 @@ results <- list()
   length(hits) > 0
 }
 
-# 1. gdr_process_input_data — gDRimport's example plates; then again rendering report pages 1-2.
+# 1. gdr_process_input_data: gDRimport's example plates; then again rendering report pages 1-2.
 td <- gDRimport::get_test_data()
 process_settings <- list(
   manifest_file = gDRimport::manifest_path(td),
@@ -161,7 +161,7 @@ process_settings <- list(
             check = function() .mae_at(file.path(work_dir, "runs", "process_input_data_report"),
                                        "^2-processing_and_QC\\.html$"))
 
-# 2. gdr_generate_plots_and_tables — single-agent and combination objects from gDRtestData.
+# 2. gdr_generate_plots_and_tables: single-agent and combination objects from gDRtestData.
 for (case in list(c("generate_plots_sa", "finalMAE_small.qs2"),
                   c("generate_plots_combo", "finalMAE_combo_matrix_small.qs2"))) {
   step <- case[[1]]
@@ -173,7 +173,7 @@ for (case in list(c("generate_plots_sa", "finalMAE_small.qs2"),
               }))
 }
 
-# 3. gdr_data_manipulation — no script of its own: the merge and filter recipe from its SKILL.md,
+# 3. gdr_data_manipulation: no script of its own; the merge and filter recipe from its SKILL.md,
 # on one gDRtestData object split by drug into two named inputs.
 dm_dir <- file.path(work_dir, "runs", "data_manipulation")
 dir.create(dm_dir, recursive = TRUE, showWarnings = FALSE)
@@ -200,7 +200,7 @@ writeLines(c(
 .run("data_manipulation", "gdr_data_manipulation", file.path(dm_dir, "data_manipulation.R"), dm_dir,
      check = function() file.exists(dm_out))
 
-# 4. gdr_custom_fit — a ready-made single-agent fit and a ready-made synergy fit.
+# 4. gdr_custom_fit: a ready-made single-agent fit and a ready-made synergy fit.
 for (case in list(
   list(step = "custom_fit_sa", mae = "finalMAE_small.qs2", experiment = "single-agent",
        fn = "fit_drug_response_metrics_4p", assay = "Metrics_4p"),
@@ -218,7 +218,7 @@ for (case in list(
               }))
 }
 
-# 5. gdr_timecourse_analysis — the public Niepel et al. example from gDRworkshops: its own input
+# 5. gdr_timecourse_analysis: the public Niepel et al. example from gDRworkshops, with its own input
 # preparation, then the skill's draft phase and its analysis phase with the example's config.
 tc_src <- file.path(work_dir, "gDRworkshops")
 .git <- function(...) system2("git", c(...), stdout = FALSE, stderr = FALSE)

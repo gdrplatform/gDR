@@ -32,6 +32,7 @@ test_that("each SKILL.md is named after its folder and describes when to use it"
     meta <- yaml::yaml.load(paste(lines[(fence[1] + 1):(fence[2] - 1)], collapse = "\n"))
     expect_identical(meta$name, skill)
     expect_gt(nchar(meta$description), 200)
+    expect_lte(nchar(meta$description), 1024)
     expect_null(meta$metadata, info = skill)
   }
 })
@@ -48,7 +49,7 @@ test_that("each environment.yml lists packages and installs only from public sou
   }
 })
 
-test_that("the skills point only at the gdrplatform organisation and carry no e-mail address", {
+test_that("the skills point only at the gdrplatform organization and carry no e-mail address", {
   for (skill in skill_names) {
     text <- .skill_text(.skill_files(skill))
     urls <- unlist(regmatches(text, gregexpr("https?://[^ )>`\"']+", text)))
@@ -81,7 +82,18 @@ test_that("the skill scripts parse", {
   }
 })
 
-test_that("the guide for agents names every skill and points only at the gdrplatform organisation", {
+test_that("the skills contain no em-dash or en-dash", {
+  files <- c(unlist(lapply(skill_names, .skill_files)), file.path(skills_dir, "AGENTS.md"))
+  dashes <- vapply(c(0x2013, 0x2014), intToUtf8, character(1))
+  for (f in files) {
+    text <- readLines(f, warn = FALSE)
+    for (d in dashes) {
+      expect_false(any(grepl(d, text, fixed = TRUE, useBytes = TRUE)), info = f)
+    }
+  }
+})
+
+test_that("the guide for agents names every skill and points only at the gdrplatform organization", {
   guide <- file.path(skills_dir, "AGENTS.md")
   expect_true(file.exists(guide))
   text <- readLines(guide, warn = FALSE)

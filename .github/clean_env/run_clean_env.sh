@@ -8,7 +8,7 @@
 #   output_dir  default /tmp/gdr-skills-clean-env
 #   skills_dir  default <repo>/inst/skills
 # Re-running reuses the installed libraries in output_dir/lib; delete it for a fresh install.
-# Takes long: the install is the whole gDR stack, and the reports render for minutes.
+# The run takes a long time: it installs the whole gDR stack and renders the reports.
 # Result: output_dir/summary.md, one log per step; exit status 0 only if every step passed.
 # Environment: GDR_CLEAN_IMAGE (image), GDR_CONTAINER_ENGINE (podman or docker).
 

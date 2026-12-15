@@ -1,20 +1,19 @@
 # R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
 # This file is the only place the requirements are written down.
 r_packages:
-  gDR: ">=1.13.7"       # Incucyte draft runs; the growth_metric, period_labels and treatment_time keys
-  gDRcore: ">=1.13.11"  # get_period_timepoints(); per-plate controls; annotation from the identifiers alone
+  gDR: ">=1.13.7"       # run_report() with the Incucyte templates
+  gDRcore: ">=1.13.11"  # get_period_timepoints() and the growth-rate computation
   gDRimport: ">=1.13.3" # .tsv exports and D300 files
   gDRutils: ">=1.13.11" # the fits
-  gDRplots: ">=1.1.3"   # the incucyte templates call it and its provenance tables; gDR does not declare it
-  summarytools: ""      # step 1's imported-data summary table; gDR only suggests it
-  svglite: ""           # step 2's svg plots; only gDRplots suggests it
-  BiocStyle: ""         # the report pages are rendered with it; gDR only suggests it
+  gDRplots: ">=1.1.3"   # required by the Incucyte templates; not a dependency of gDR
+  summarytools: ""      # required by report step 1
+  svglite: ""           # required by report step 2
+  BiocStyle: ""         # required to render the report pages
   qs2: ""               # reading and writing the objects
 
-# Where to install them from: Bioconductor from release 3.25, or Bioconductor devel
-# (BiocManager::install(version = "devel")) before that release. Releases 3.24 and earlier
-# carry versions that are too old for these skills. The newest fixes are on GitHub, as
-# gdrplatform/<package>.
+# Sources: Bioconductor release 3.25 or later. Earlier releases carry versions that are too
+# old for these skills. When a package version above the one in the Bioconductor release is
+# required, install it from the GitHub organization gdrplatform (repository gdrplatform/<package>).
 sources:
   bioconductor: "3.25"
   github: gdrplatform
