@@ -44,8 +44,9 @@ the Incucyte report of gDR.
 
 - **Packages.** Read `environment.yml` next to this file before running
   anything. Install each package that is missing or older than the version
-  listed there, with `BiocManager::install()`, from the Bioconductor release
-  named under `sources:` or from the GitHub organization named there.
+  listed there, with `BiocManager::install()`, from Bioconductor (the release
+  named under `sources:` or the development version) or from the GitHub
+  organization named there.
 - **The three input roles**, readable when the script runs:
   - one **manifest** (`.xlsx`) with `Barcode`, `Template`, `clid` and a
     `Duration` column; the `Duration` column may be empty, because the time
@@ -138,6 +139,13 @@ inputs or the configuration instead.
    derived from the data. A default window can lie beyond the last time
    point, so compare each window with the time points printed by the draft
    phase.
+   Enter the start and end of each window exactly as the user gave them;
+   do not move, round or extend a bound to include a reading. A reading at the
+   end of a window is outside it (rule 3), so a last window that ends at the
+   last time point leaves that reading out. State in the reply which readings
+   fall outside every window, and run the analysis with the bounds as given; a
+   later end is offered in the reply and never entered without the user's
+   answer.
 3. **A window needs at least two time points on every plate of each cell line
    drawn.** Rates are fitted per well, so a plate that ends early gets no rate
    in a late window and silently drops out of the averages. Windows are

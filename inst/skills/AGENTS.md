@@ -49,12 +49,12 @@ The processed `.qs2` is what passes from one skill to the next, and the output o
 
 ## Decisions that belong to the user
 
-Do not make these for the user: the time windows and the normalization of a time-course analysis, whether cell lines or drugs shared by two datasets are pooled in a merge, a merge that continues despite a mismatch, and which normalization (RV or GR) to use when the data have both. Use only drug and cell line names that appear in the data.
+Do not make these for the user: the time windows and the normalization of a time-course analysis, whether cell lines or drugs shared by two datasets are pooled in a merge, a merge that continues despite a mismatch, and which normalization (RV or GR) to use when the data have both. Use only drug and cell line names that appear in the data. Enter time windows exactly as the user gave them.
 
 ## What the skills do not cover
 
 - The plots and tables skill draws single-agent and combination experiments. A time-course experiment is drawn only by `gdr_timecourse_analysis`, which keeps its growth rates in tables and not in the object; `gdr_data_manipulation` does not take that object, and `gdr_custom_fit` can refit it.
-- The standard path checks the class and structure of its inputs and not the content of the data. Run `gDRimport::validate_gdr_input()` on the plate files before processing, as Execution step 2 of `gdr_process_input_data` prescribes; the bundled script does not run it. Repairs go on copies and are agreed with the user.
+- The standard path checks the class and structure of its inputs and not the content of the data. Run `gDRimport::validate_gdr_input()` on the plate files before processing, as Execution step 2 of `gdr_process_input_data` prescribes; the bundled script does not run it. Repairs go on copies and are agreed with the user. A FAIL verdict stops processing; without a user to answer, the findings and open questions are the result.
 
 ## When no skill fits
 

@@ -42,8 +42,9 @@ added. Nothing is imported, reprocessed or normalized.
 
 - **Packages.** Read `environment.yml` next to this file before running
   anything. Install each package that is missing or older than the version
-  listed there, with `BiocManager::install()`, from the Bioconductor release
-  named under `sources:` or from the GitHub organization named there.
+  listed there, with `BiocManager::install()`, from Bioconductor (the release
+  named under `sources:` or the development version) or from the GitHub
+  organization named there.
 - **A processed gDR MultiAssayExperiment saved as `.qs2`.** Building one is
   `gdr_process_input_data`. An object already in the R session can be saved
   with `qs2::qs_save()` first.

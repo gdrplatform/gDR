@@ -60,8 +60,9 @@ helpers shape the data first.
 
 - **Packages.** Read `environment.yml` next to this file before running
   anything. Install each package that is missing or older than the version
-  listed there, with `BiocManager::install()`, from the Bioconductor release
-  named under `sources:` or from the GitHub organization named there.
+  listed there, with `BiocManager::install()`, from Bioconductor (the release
+  named under `sources:` or the development version) or from the GitHub
+  organization named there.
 - **A gDR-processed MAE**, reachable as a `.qs2` file when the report runs.
   The origin of the file is outside the scope of this skill.
 

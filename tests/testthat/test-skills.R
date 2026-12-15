@@ -82,6 +82,17 @@ test_that("the skill scripts parse", {
   }
 })
 
+test_that("the processing skill stops on a FAIL verdict before it takes the script", {
+  text <- paste(readLines(file.path(skills_dir, "gdr_process_input_data", "SKILL.md"), warn = FALSE),
+                collapse = " ")
+  text <- gsub("[[:space:]]+", " ", text)
+  validator <- regexpr("gDRimport::validate_gdr_input(", text, fixed = TRUE)
+  stop_rule <- regexpr("A FAIL verdict stops processing", text, fixed = TRUE)
+  script <- regexpr("Take the processing script", text, fixed = TRUE)
+  expect_true(all(c(validator, stop_rule, script) > 0))
+  expect_true(validator < stop_rule && stop_rule < script)
+})
+
 test_that("the skills contain no em-dash or en-dash", {
   files <- c(unlist(lapply(skill_names, .skill_files)), file.path(skills_dir, "AGENTS.md"))
   dashes <- vapply(c(0x2013, 0x2014), intToUtf8, character(1))

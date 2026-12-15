@@ -44,8 +44,9 @@ known failure modes; write the code for the request.
 
 - **Packages.** Read `environment.yml` next to this file before running
   anything. Install each package that is missing or older than the version
-  listed there, with `BiocManager::install()`, from the Bioconductor release
-  named under `sources:` or from the GitHub organization named there.
+  listed there, with `BiocManager::install()`, from Bioconductor (the release
+  named under `sources:` or the development version) or from the GitHub
+  organization named there.
 - **One or more gDR-processed MAEs**, reachable as `.qs2` files by the time the
   operation runs. Building them is outside the scope of this skill. Use the
   files or objects that the user has provided.

@@ -37,8 +37,9 @@ plate files and not from a processed object.
 
 - **Packages.** Read `environment.yml` next to this file before running
   anything. Install each package that is missing or older than the version
-  listed there, with `BiocManager::install()`, from the Bioconductor release
-  named under `sources:` or from the GitHub organization named there.
+  listed there, with `BiocManager::install()`, from Bioconductor (the release
+  named under `sources:` or the development version) or from the GitHub
+  organization named there.
 - **The three input roles** (a manifest, one or more treatment templates and
   one or more raw plate files), readable when the script runs. The origin of
   the files is outside the scope of this skill.
@@ -228,6 +229,16 @@ the load to finish.
    for each finding. Read it only when findings exist; it is not needed for a
    clean dataset.
 
+   **A FAIL verdict stops processing:** do not run the script on files that
+   have a FAIL finding. Repair them on copies after the user agrees, validate the
+   copies again, and return each tier C finding to the user as a question that
+   names the file and the values. A general instruction to decide without
+   asking is not an answer to a tier C finding. When the request gives no answer
+   and no user can reply (a script or a headless agent), process nothing: return the
+   findings and the open questions as the result, in the reply and, if the task
+   asks for deliverables in an output folder, in a file there. A WARN verdict
+   does not stop processing (rule 7); report each warning.
+
    **If validating is all the user asked for, stop here** and give them the
    report: what was wrong, what was fixed, where the repaired copies are, and
    what needs a decision of the user. Do not go on to process.
@@ -281,6 +292,8 @@ the load to finish.
 - The input is validated before processing, and the reply reports the verdict,
   every repair, the location of the repaired copies and every open decision.
 - If the user asked only to validate, the pipeline is not run.
+- If a FAIL finding remains, the pipeline is not run and the reply holds the
+  findings and the open questions.
 - The script runs to completion and the `.qs2` file exists at the path that it
   printed.
 - The reply states the output path, the experiments found, and the drug and

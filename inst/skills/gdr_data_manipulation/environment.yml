@@ -6,9 +6,10 @@ r_packages:
   MultiAssayExperiment: ""
   qs2: ""                # reading and writing the objects
 
-# Sources: Bioconductor release 3.25 or later. Earlier releases carry versions that are too
-# old for these skills. When a package version above the one in the Bioconductor release is
-# required, install it from the GitHub organization gdrplatform (repository gdrplatform/<package>).
+# Sources: Bioconductor release 3.25 or later, or the development version of Bioconductor. Earlier
+# releases carry versions that are too old for these skills. When a package version above the one
+# in the Bioconductor source is required, install it from the GitHub organization gdrplatform
+# (repository gdrplatform/<package>).
 sources:
   bioconductor: "3.25"
   github: gdrplatform
