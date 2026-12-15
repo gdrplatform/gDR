@@ -1,5 +1,5 @@
 ## gDR 1.13.16 - 2026-12-14
-* add five agent skills under `inst/skills` (process input data, generate plots and tables, data manipulation, custom fit, time-course analysis), a guide for agents, `inst/skills/AGENTS.md`, and a clean-environment check of the skills, run by the `skills-clean-env` workflow
+* add five agent skills under `inst/skills` with a guide for agents and a clean-environment check
 
 ## gDR 1.13.15 - 2026-12-14
 * fix `build_report_rmd()` writing steps 1 and 2 without the data their templates read
