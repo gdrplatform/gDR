@@ -82,6 +82,18 @@ test_that("the skill scripts parse", {
   }
 })
 
+test_that("the processing script avoids the deprecated validator argument and its list names gDRplots", {
+  script <- parse(file.path(skills_dir, "gdr_process_input_data", "scripts", "gdr_process_input_data.R"))
+  is_ext <- vapply(script, function(e) {
+    is.call(e) && identical(e[[1]], as.name("<-")) && identical(e[[2]], as.name(".gdr_valid_ext"))
+  }, logical(1))
+  expect_true(any(is_ext))
+  expect_false(any(grepl("expect_single_agent", deparse(script), fixed = TRUE)))
+  skip_if_not_installed("yaml")
+  env <- yaml::read_yaml(file.path(skills_dir, "gdr_process_input_data", "environment.yml"))
+  expect_true("gDRplots" %in% names(env$r_packages))
+})
+
 test_that("the processing skill stops on a FAIL verdict before it takes the script", {
   text <- paste(readLines(file.path(skills_dir, "gdr_process_input_data", "SKILL.md"), warn = FALSE),
                 collapse = " ")

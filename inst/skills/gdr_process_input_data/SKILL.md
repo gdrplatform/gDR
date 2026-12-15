@@ -75,8 +75,10 @@ Answer from the gDRimport vignette (the "Load data" and "Validate input data"
 sections, also on the pkgdown site of gDRimport) and from its example inputs,
 which are real files that the user can open and copy:
 `gDRimport::get_test_data()`, `get_test_Tecan_data()` and
-`get_test_EnVision_data()`, with `manifest_path()`, `template_path()` and
-`result_path()` giving the paths inside each. `get_test_D300_data()` is shaped
+`get_test_EnVision_data()`. `manifest_path()`, `template_path()` and
+`result_path()` accept only the object of `get_test_data()`;
+`get_test_Tecan_data()` and `get_test_EnVision_data()` return plain lists
+(`m_file`, `t_files`, `r_files`). `get_test_D300_data()` is shaped
 differently: a plain list holding an example `.tdd` and its Gnumber mapping
 file, for 96- and 384-well plates (`$f_96w$d300`, `$f_96w$Gnum`). Do not write
 a column-by-column specification from memory. The loaders define what is
@@ -92,10 +94,13 @@ produce part of the input:
   `day0 = TRUE`. The `metadata_file` maps the D300 drug names to Gnumbers
   (`D300_Label`, `Gnumber`, as in `get_test_D300_data()$f_96w$Gnum`). It must
   list every fluid of the `.tdd`, including the vehicle, with `DMSO` mapped to
-  `vehicle`. Check this before running. Without the file the vehicle is treated
-  as a drug. If the vehicle is missing from the file, its wells lose the control
-  label. A drug that is missing from the file is treated as vehicle. None of
-  these cases produces a warning. This replaces the construction of treatment
+  `vehicle`. Check this before running. `import_D300()` never warns. Without
+  the file the vehicle becomes a drug named `DMSO`; if the vehicle is not
+  listed, its wells get no drug. With `day0 = TRUE` the vehicle-only day-0
+  plate supplies the controls and loading continues; without it both stop
+  loading with `No untreated controls were found in the treatment`. A drug that is not
+  listed gets an empty drug cell, loading continues, and it is not treated as
+  vehicle. This replaces the construction of treatment
   templates by hand. It produces templates only: the manifest and the raw plate
   files are still needed, and the run then continues as described below.
 - **PRISM** level 5 or level 6 data goes through
@@ -130,7 +135,8 @@ risks producing an MAE that is silently wrong or that later skills reject.
 **Use the gDR packages; do not reimplement them.** Before writing code that
 touches a gDR object, find the function that already does it: figures come from
 `gDRplots`, extraction and identifiers from `gDRutils`, processing from
-`gDRcore`. List and check before writing code: `ls("package:gDRplots")`, then
+`gDRcore`. List and check before writing code:
+`sort(getNamespaceExports("gDRplots"))`, then
 `args()` or `?` for the signature. Loading the packages takes time; wait for
 the load to finish.
 
@@ -147,7 +153,11 @@ the load to finish.
    `time-course`; see `gDRutils::get_supported_experiments()`), and a screen
    may hold any combination of them. The script runs
    `gDRcore::runDrugResponseProcessingPipeline()`, which handles whichever are
-   found; report what it identified and not what was expected.
+   found; report what it identified and not what was expected. The script
+   covers single-agent and combination experiments only: an MAE that holds
+   only a time-course experiment stops with
+   `MAE contains no supported experiment(s)`. Time courses go through
+   `gdr_timecourse_analysis`.
 
 4. **Run the bundled script and do not reimplement the pipeline.** If the
    script is not available, obtain it. Do not write substitute processing code.

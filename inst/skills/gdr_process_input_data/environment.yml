@@ -5,6 +5,7 @@ r_packages:
   gDRimport: ">=1.13.3"  # validate_gdr_input(), import_D300()
   gDRcore: ">=1.13.11"   # processing pipeline and annotation
   gDRutils: ">=1.13.11"
+  gDRplots: ">=1.1.5"    # required by report pages 1 and 2; not a dependency of gDR
   data.table: ""
   MultiAssayExperiment: ""
   BiocStyle: ""          # required by the report pages

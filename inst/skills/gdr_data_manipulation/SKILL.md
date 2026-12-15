@@ -121,9 +121,11 @@ Merge options, passed to `gDRutils::merge_MAE()`:
   `experiment_metadata` under `sources`. Default to
   `"merged_analysis"` and `"merged_dataset"`.
 
-Relabel options:
+Relabel:
 
-- `disambiguate`: one of `drugs`, `cell_lines`, `both`, `none`.
+- `gDRutils::set_unique_identifiers(mae)` makes colliding drug and cell line
+  names unique in every experiment. It takes only the MAE and has no options
+  (rule 6).
 
 ## Mandatory rules
 
@@ -133,7 +135,8 @@ risks producing an MAE that is silently wrong or that later skills reject.
 **Use the gDR packages; do not reimplement them.** Before writing code that
 touches a gDR object, find the function that already does it: figures come from
 `gDRplots`, extraction and identifiers from `gDRutils`, processing from
-`gDRcore`. List and check before writing code: `ls("package:gDRplots")`, then
+`gDRcore`. List and check before writing code:
+`sort(getNamespaceExports("gDRplots"))`, then
 `args()` or `?` for the signature. Loading the packages takes time; wait for
 the load to finish.
 

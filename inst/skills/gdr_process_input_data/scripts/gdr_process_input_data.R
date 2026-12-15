@@ -116,7 +116,7 @@ combo_name <- get_supported_experiments("combo")
 
   for (exp_name in supported_exp) {
     se <- mae[[exp_name]]
-    gDRutils::validate_SE(se, expect_single_agent = (exp_name == sa_name))
+    gDRutils::validate_SE(se, data_type = exp_name)
 
     if (exp_name == combo_name) {
       checkmate::assert_subset(c("Metrics", "scores"),

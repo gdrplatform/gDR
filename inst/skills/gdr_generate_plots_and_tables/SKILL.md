@@ -35,6 +35,7 @@ filter it. It visualizes the MAE as given, or the subset that the user selects.
 This report covers `single-agent` and `combination` experiments. It does not
 draw a `time-course` experiment. That is `gdr_timecourse_analysis`, which renders
 gDR's own templates and keeps its growth rates in `tables/` and not in the MAE.
+The report requires a single-agent experiment.
 
 It draws the pipeline's `Metrics` assay. An assay written by `gdr_custom_fit`
 under its own name is not part of the report; draw it with gDRplots directly,
@@ -52,8 +53,8 @@ tested range, iso levels, and RV kept distinct from GR. Custom plotting code
 omits them without a warning, and the figure then disagrees with the gDR
 report.
 
-gDRplots is the reference, not this skill: `ls("package:gDRplots")` lists what
-there is, `args()` and `?` give the current signature, and the `prep_dt_*`
+gDRplots is the reference, not this skill: `sort(getNamespaceExports("gDRplots"))` lists
+what there is, `args()` and `?` give the current signature, and the `prep_dt_*`
 helpers shape the data first.
 
 ## Prerequisites
@@ -148,7 +149,8 @@ risks producing incorrect or misleading results.
 **Use the gDR packages; do not reimplement them.** Before writing code that
 touches a gDR object, find the function that already does it: figures come from
 `gDRplots`, extraction and identifiers from `gDRutils`, processing from
-`gDRcore`. List and check before writing code: `ls("package:gDRplots")`, then
+`gDRcore`. List and check before writing code:
+`sort(getNamespaceExports("gDRplots"))`, then
 `args()` or `?` for the signature. Loading the packages takes time; wait for
 the load to finish.
 
@@ -243,13 +245,10 @@ the load to finish.
    on the plots, so give them as rough magnitudes or not at all. Do not state
    megabytes or minutes as though they were measured.
 
-4. **Confirm.** Present a full parameter summary (every non-default value)
-   together with the volume estimate from step 3, and wait for the user to
-   approve it before writing or rendering anything. A wrong parameter is
-   costly to correct after the render.
-
-   **The estimate informs; it does not gate.** The default is every section the
-   data supports, and approval or silence proceeds with exactly that.
+4. **Confirm.** Present every non-default value with the volume estimate and
+   wait for approval before writing or rendering. The estimate informs and does
+   not block. When no user can answer, use only the parameters given in the
+   request, or stop here and return the summary and the estimate.
 
    When the estimate is large (more than about a hundred plots), add a
    recommendation to that same message and do not ask a second question. Name
@@ -278,9 +277,9 @@ the load to finish.
    the script prints names the expected versions. A plain `Rscript` can pick
    up older copies elsewhere on the path.
 
-   gDR warns, as the script runs, about a selection that the data does not have
-   (an iso level or a name) and leaves out the sections that a selection
-   empties. Pass those warnings on.
+   gDR stops with an error that names the value when a selected drug, co-drug,
+   cell line, tissue, mechanism of action or drug pair is not in the data. It
+   warns when an iso level is not in the isobolograms. Pass every message on.
 
 7. **Report** the run directory, the HTML report, and the counts of plots and
    tables, with their paths, as the script printed them. Compare the plot count
@@ -322,7 +321,8 @@ Before declaring the run complete, verify all of the following:
 
 - `mae_file` is an existing `.qs2` file that loads as a `MultiAssayExperiment`.
 - The user has seen and approved a full parameter summary, including the
-  plot-count estimate, before anything is written or rendered.
+  plot-count estimate, before anything is written or rendered, or no user could
+  answer and only the parameters given in the request were used.
 - Every section that the data supports is generated, unless the user asked for
   it to be dropped. A smaller report is the choice of the user and never a
   default.

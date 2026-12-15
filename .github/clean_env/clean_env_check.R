@@ -1,9 +1,19 @@
 # Clean-environment check for the agent skills shipped in inst/skills.
 #
-# Runs inside bioconductor/bioconductor_docker:devel (see run_clean_env.sh). Installs only from
+# Runs inside bioconductor/bioconductor_docker:devel (see run_clean_env.sh). Installs from
 # Bioconductor devel and CRAN, as a user with nothing else set up would. Then runs each skill the
 # way an agent would (script copied, its USER CONFIGURATION block filled in, run with Rscript)
 # on public test data only.
+#
+# The package source is set by GDR_CLEAN_SOURCE, and each value is one leg of the check:
+#   bioconductor (default)  every package from Bioconductor devel. Proves that the skills run on
+#                           what a user installs today and that the floors in environment.yml
+#                           are met by it.
+#   github-main             gDRutils, gDRimport, gDRcore and gDRplots from the main branches of
+#                           github.com/gdrplatform, installed ahead of the Bioconductor versions;
+#                           every other package as in the first leg. Proves that the skills run
+#                           on the current main branches, so a change on a main branch that
+#                           breaks a skill fails this leg before it reaches Bioconductor.
 #
 # Each skill runs against its own library: the gDR stack shared by all of them, plus only the
 # extra packages that skill's environment.yml lists. A package a skill needs but does not list
@@ -33,6 +43,12 @@ if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocMana
 if (!requireNamespace("yaml", quietly = TRUE)) install.packages("yaml")
 
 .log <- function(...) cat(format(Sys.time(), "%H:%M:%S"), " ", ..., "\n", sep = "")
+
+SOURCE <- Sys.getenv("GDR_CLEAN_SOURCE", "bioconductor")
+if (!SOURCE %in% c("bioconductor", "github-main")) {
+  stop("GDR_CLEAN_SOURCE must be 'bioconductor' or 'github-main', not '", SOURCE, "'")
+}
+GITHUB_MAIN <- c("gDRutils", "gDRimport", "gDRcore", "gDRplots")
 
 # --- Packages present in the image before installation -------------------------------------
 preinstalled <- EXTRAS[vapply(EXTRAS, function(p) nzchar(system.file(package = p)), logical(1))]
@@ -64,6 +80,24 @@ dir.create(lib_fixture, recursive = TRUE, showWarnings = FALSE)
 
 core <- setdiff(unique(floors$pkg), EXTRAS)
 .libPaths(c(lib_all, .libPaths()))
+# The github-main leg installs the tip of each main branch first, in dependency order. A package
+# found in lib_all is skipped by the installation below, so the Bioconductor versions of these
+# packages are never installed in this leg. The commit is resolved once and installed from its
+# archive, so the log names the commit that was run.
+github_commits <- character(0)
+if (identical(SOURCE, "github-main")) {
+  if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+  options(Ncpus = parallel::detectCores())
+  for (p in GITHUB_MAIN) {
+    url <- paste0("https://github.com/gdrplatform/", p)
+    sha <- sub("\\s.*", "", system2("git", c("ls-remote", url, "refs/heads/main"), stdout = TRUE))
+    if (length(sha) != 1L || !grepl("^[0-9a-f]{40}$", sha)) stop("cannot resolve the main branch of ", url)
+    github_commits[[p]] <- sha
+    .log("Installing ", p, " from ", url, " at main (", substr(sha, 1, 7), ")")
+    remotes::install_url(paste0(url, "/archive/", sha, ".tar.gz"), lib = lib_all, upgrade = "never",
+                         repos = BiocManager::repositories())
+  }
+}
 .install(core, lib_all)
 # Test fixtures, never on a skill's library path: the processed MAEs, and writexl for the
 # time-course example's own input preparation.
@@ -283,8 +317,15 @@ res <- do.call(rbind, results)
 summary <- c(
   "# Clean-environment check",
   "",
-  sprintf("%s. %s, Bioconductor %s. Installed from Bioconductor and CRAN only.",
-          format(Sys.time(), "%Y-%m-%d %H:%M %Z"), R.version.string, as.character(BiocManager::version())),
+  sprintf("%s. %s, Bioconductor %s. %s.",
+          format(Sys.time(), "%Y-%m-%d %H:%M %Z"), R.version.string, as.character(BiocManager::version()),
+          if (identical(SOURCE, "github-main")) {
+            paste0("Installed from Bioconductor and CRAN, with ",
+                   paste0(names(github_commits), " ", substr(github_commits, 1, 7), collapse = ", "),
+                   " from the main branches of github.com/gdrplatform")
+          } else {
+            "Installed from Bioconductor and CRAN only"
+          }),
   sprintf("Image: %s. gDRworkshops: %s.", Sys.getenv("GDR_CLEAN_IMAGE_DIGEST", "digest not recorded"),
           substr(WORKSHOPS_COMMIT, 1, 12)),
   sprintf("Extras already in the image before install: %s.",

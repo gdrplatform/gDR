@@ -59,7 +59,8 @@ the Incucyte report of gDR.
     name into one folder, so two exports called the same overwrite each other.
 - **The clock starts at treatment.** Normalization anchors on a reading at
   exactly 0 h. Exports that count from plating need the clock rebased first;
-  `prepare_inputs.R` in the gDRworkshops example below does this.
+  `prepare_inputs.R` in the gDRworkshops example below does this. Read it
+  before running it and show the user any change in it since the version last read.
 
 ## Preparing the input
 
@@ -75,10 +76,12 @@ before asking the user.
   the D300 drug names to Gnumbers (`D300_Label`, `Gnumber`, as in
   `get_test_D300_data()$f_96w$Gnum`). It must list every fluid of the `.tdd`,
   including the vehicle, with `DMSO` mapped to `vehicle`. Check this before
-  running. Without the file the vehicle is treated as a drug. If the vehicle is
-  missing from the file, its wells lose the control label. A drug that is
-  missing from the file is treated as vehicle. None of these cases produces a
-  warning. If the user has no Gnumbers yet, map each drug name to itself.
+  running. `import_D300()` never warns. Without the file the vehicle becomes a
+  drug named `DMSO`; if the vehicle is not listed, its wells get no drug. Both
+  stop loading with `No untreated controls were found in the treatment`. A drug
+  that is not listed gets an empty drug cell, loading continues, and it is not
+  treated as vehicle. If the user has no Gnumbers yet, map each drug name to
+  itself.
 - **The `.tdd` is the record of what was dispensed.** A plate-design workbook
   may hold more than one layout, e.g. an ordered sheet and a randomized one.
   Compare each sheet with the `.tdd`, use the one that agrees, and tell the
@@ -202,6 +205,7 @@ inputs or the configuration instead.
 
 A worked example with data and configuration is available at
 <https://github.com/gdrplatform/gDRworkshops/tree/main/examples/TimeCourse_Niepel_CellSyst_2019>.
+Read its `prepare_inputs.R` before running it and show the user any change in it since the version last read.
 
 ## Completion criteria
 
