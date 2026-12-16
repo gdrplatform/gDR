@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -212,9 +212,10 @@ Which rows in our table to consider as “control” versus “treated” for
 normalization. - Which data type should be converted into SE.</p>
 <p>We can do so by setting the <code>untreated_tag</code> identifier
 like
-<code>set_env_identifier("untreated_tag" = c("MY_CONTROL_TERMINOLOGY_HERE"))</code>.
-specifying the <code>nested_keys</code> argument within
-<code>create_and_normalize_SE</code> and specifiying
+<code>set_env_identifier("untreated_tag", c("MY_CONTROL_TERMINOLOGY_HERE"))</code>,
+specifying the <code>nested_identifiers</code> and
+<code>nested_confounders</code> arguments of
+<code>create_and_normalize_SE</code> and specifying
 <code>data_type</code>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://gdrplatform.github.io/gDRcore/reference/prepare_input.html">prepare_input</a></span><span class="op">(</span><span class="va">imported_data</span><span class="op">)</span></span>
@@ -273,10 +274,15 @@ specifying the <code>nested_keys</code> argument within
 <p>Steps (2) and (3) can be combined into a single step through a
 convenience function: <code>runDrugResponseProcessingPipeline</code>.
 Moreover, the output is <code>MultiAssayExperiment</code> object with
-one experiment per each detected data type. Currently four data types
-are supported: ‘single-agent’, ‘cotreatment’, ‘codilution’ and ‘matrix’.
-The first three data types are processed via the ‘single-agent’ model
-while the ‘matrix’ data is processed via the ‘combination’ model.</p>
+one experiment per each detected data type. The detected data types are
+‘single-agent’, ‘combination’ and ‘time-course’ (see
+<code><a href="https://gdrplatform.github.io/gDRcore/reference/identify_data_type.html">?identify_data_type</a></code>). A combination is any treatment with a
+second drug, whatever its layout (matrix, co-treatment or co-dilution).
+The ‘single-agent’ data are processed via the ‘single-agent’ model and
+the ‘combination’ data via the ‘combination’ model. The ‘time-course’
+data are normalized, averaged and fitted per time window, and get a
+<code>Metrics</code> assay (see
+<code><a href="https://gdrplatform.github.io/gDRcore/reference/runDrugResponseProcessingPipelineFxns.html">?runDrugResponseProcessingPipeline</a></code>).</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Run gDR pipeline</span></span>
 <span><span class="va">mae</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://gdrplatform.github.io/gDRcore/reference/runDrugResponseProcessingPipelineFxns.html">runDrugResponseProcessingPipeline</a></span><span class="op">(</span><span class="va">imported_data</span><span class="op">)</span></span></code></pre></div>
@@ -405,8 +411,8 @@ heatmaps, etc.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kableExtra_1.4.1 gDR_1.13.16      gDRutils_1.13.15 gDRimport_1.13.5</span></span>
-<span><span class="co">#&gt; [5] gDRcore_1.13.18  BiocStyle_2.43.0</span></span>
+<span><span class="co">#&gt; [1] kableExtra_1.4.1 gDR_1.13.18      gDRutils_1.13.28 gDRimport_1.13.5</span></span>
+<span><span class="co">#&gt; [5] gDRcore_1.13.22  BiocStyle_2.43.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] viridisLite_0.4.3           farver_2.1.2               </span></span>
@@ -419,10 +425,10 @@ heatmaps, etc.</p>
 <span><span class="co">#&gt; [15] tools_4.6.2                 plotrix_3.8-14             </span></span>
 <span><span class="co">#&gt; [17] yaml_2.3.12                 data.table_1.18.6.1        </span></span>
 <span><span class="co">#&gt; [19] knitr_1.52                  lambda.r_1.2.6             </span></span>
-<span><span class="co">#&gt; [21] S4Arrays_1.15.0             DelayedArray_0.41.0        </span></span>
+<span><span class="co">#&gt; [21] S4Arrays_1.15.3             DelayedArray_0.41.0        </span></span>
 <span><span class="co">#&gt; [23] xml2_1.6.0                  RColorBrewer_1.1-3         </span></span>
 <span><span class="co">#&gt; [25] multcomp_1.4-32             abind_1.4-8                </span></span>
-<span><span class="co">#&gt; [27] BiocParallel_1.49.0         purrr_1.2.2                </span></span>
+<span><span class="co">#&gt; [27] BiocParallel_1.48.0.1       purrr_1.3.0                </span></span>
 <span><span class="co">#&gt; [29] BiocGenerics_0.61.1         desc_1.4.3                 </span></span>
 <span><span class="co">#&gt; [31] R.oo_1.27.1                 grid_4.6.2                 </span></span>
 <span><span class="co">#&gt; [33] stats4_4.6.2                scales_1.4.0               </span></span>

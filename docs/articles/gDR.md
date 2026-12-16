@@ -165,9 +165,9 @@ Which rows in our table to consider as “control” versus “treated” for
 normalization. - Which data type should be converted into SE.
 
 We can do so by setting the `untreated_tag` identifier like
-`set_env_identifier("untreated_tag" = c("MY_CONTROL_TERMINOLOGY_HERE"))`.
-specifying the `nested_keys` argument within `create_and_normalize_SE`
-and specifiying `data_type`.
+`set_env_identifier("untreated_tag", c("MY_CONTROL_TERMINOLOGY_HERE"))`,
+specifying the `nested_identifiers` and `nested_confounders` arguments
+of `create_and_normalize_SE` and specifying `data_type`.
 
 ``` r
 inl <- prepare_input(imported_data)
@@ -229,10 +229,15 @@ se
 Steps (2) and (3) can be combined into a single step through a
 convenience function: `runDrugResponseProcessingPipeline`. Moreover, the
 output is `MultiAssayExperiment` object with one experiment per each
-detected data type. Currently four data types are supported:
-‘single-agent’, ‘cotreatment’, ‘codilution’ and ‘matrix’. The first
-three data types are processed via the ‘single-agent’ model while the
-‘matrix’ data is processed via the ‘combination’ model.
+detected data type. The detected data types are ‘single-agent’,
+‘combination’ and ‘time-course’ (see
+[`?identify_data_type`](https://gdrplatform.github.io/gDRcore/reference/identify_data_type.html)).
+A combination is any treatment with a second drug, whatever its layout
+(matrix, co-treatment or co-dilution). The ‘single-agent’ data are
+processed via the ‘single-agent’ model and the ‘combination’ data via
+the ‘combination’ model. The ‘time-course’ data are normalized, averaged
+and fitted per time window, and get a `Metrics` assay (see
+[`?runDrugResponseProcessingPipeline`](https://gdrplatform.github.io/gDRcore/reference/runDrugResponseProcessingPipelineFxns.html)).
 
 ``` r
 # Run gDR pipeline
@@ -367,8 +372,8 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.16      gDRutils_1.13.15 gDRimport_1.13.5
-#> [5] gDRcore_1.13.18  BiocStyle_2.43.0
+#> [1] kableExtra_1.4.1 gDR_1.13.18      gDRutils_1.13.28 gDRimport_1.13.5
+#> [5] gDRcore_1.13.22  BiocStyle_2.43.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] viridisLite_0.4.3           farver_2.1.2               
@@ -381,10 +386,10 @@ sessionInfo()
 #> [15] tools_4.6.2                 plotrix_3.8-14             
 #> [17] yaml_2.3.12                 data.table_1.18.6.1        
 #> [19] knitr_1.52                  lambda.r_1.2.6             
-#> [21] S4Arrays_1.15.0             DelayedArray_0.41.0        
+#> [21] S4Arrays_1.15.3             DelayedArray_0.41.0        
 #> [23] xml2_1.6.0                  RColorBrewer_1.1-3         
 #> [25] multcomp_1.4-32             abind_1.4-8                
-#> [27] BiocParallel_1.49.0         purrr_1.2.2                
+#> [27] BiocParallel_1.48.0.1       purrr_1.3.0                
 #> [29] BiocGenerics_0.61.1         desc_1.4.3                 
 #> [31] R.oo_1.27.1                 grid_4.6.2                 
 #> [33] stats4_4.6.2                scales_1.4.0               
