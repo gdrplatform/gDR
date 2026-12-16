@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -198,7 +198,7 @@ table is easily created:</p>
 processing functions which columns in the long table map to certain
 expected fields, so that each column is interpreted correctly. For more
 details regarding these identifiers, see the “Details” section of
-<code><a href="https://gdrplatform.github.io/gDRstyle/reference/identifiers.html">?identifiers</a></code>. Use <code>set_env_identifier</code> or
+<code><a href="https://gdrplatform.github.io/gDRutils/reference/identifiers.html">?identifiers</a></code>. Use <code>set_env_identifier</code> or
 <code>set_SE_identifiers</code> to set up the correct mappings between
 the expected fields and your long table column names.</p>
 </div>
@@ -310,7 +310,7 @@ function:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://haozhu233.github.io/kableExtra/" class="external-link">kableExtra</a></span><span class="op">)</span></span>
 <span><span class="va">se</span> <span class="op">&lt;-</span> <span class="va">mae</span><span class="op">[[</span><span class="st">"single-agent"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://gdrplatform.github.io/gDRstyle/reference/convert_se_assay_to_dt.html">convert_se_assay_to_dt</a></span><span class="op">(</span><span class="va">se</span>, <span class="st">"Metrics"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://gdrplatform.github.io/gDRutils/reference/convert_se_assay_to_dt.html">convert_se_assay_to_dt</a></span><span class="op">(</span><span class="va">se</span>, <span class="st">"Metrics"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                          rId                                        cId</span></span>
 <span><span class="co">#&gt;                       &lt;char&gt;                                     &lt;char&gt;</span></span>
 <span><span class="co">#&gt; 1: G00002_G00002_unknown_168 CL00011_CL00011_unknown_unknown_unknown_NA</span></span>
@@ -405,7 +405,7 @@ heatmaps, etc.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] kableExtra_1.4.1 gDR_1.13.15      gDRutils_1.13.15 gDRimport_1.13.5</span></span>
+<span><span class="co">#&gt; [1] kableExtra_1.4.1 gDR_1.13.16      gDRutils_1.13.15 gDRimport_1.13.5</span></span>
 <span><span class="co">#&gt; [5] gDRcore_1.13.18  BiocStyle_2.43.0</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
@@ -436,7 +436,7 @@ heatmaps, etc.</p>
 <span><span class="co">#&gt; [49] splines_4.6.2               assertthat_0.2.1           </span></span>
 <span><span class="co">#&gt; [51] parallel_4.6.2              BiocManager_1.30.27        </span></span>
 <span><span class="co">#&gt; [53] formatR_1.14                cellranger_1.1.0           </span></span>
-<span><span class="co">#&gt; [55] XVector_0.55.0              matrixStats_1.5.0          </span></span>
+<span><span class="co">#&gt; [55] XVector_0.55.0              matrixStats_1.6.0          </span></span>
 <span><span class="co">#&gt; [57] vctrs_0.7.4                 sandwich_3.1-3             </span></span>
 <span><span class="co">#&gt; [59] Matrix_1.7-6                jsonlite_2.0.0             </span></span>
 <span><span class="co">#&gt; [61] carData_3.0-6               bookdown_0.48              </span></span>

@@ -1,5 +1,10 @@
 # Changelog
 
+## gDR 1.13.16 - 2026-12-14
+
+- add five agent skills under `inst/skills` with a guide for agents and
+  a clean-environment check
+
 ## gDR 1.13.15 - 2026-12-14
 
 - fix

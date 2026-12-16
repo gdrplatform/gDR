@@ -152,7 +152,7 @@ This function will expect certain “identifiers” that tell the processing
 functions which columns in the long table map to certain expected
 fields, so that each column is interpreted correctly. For more details
 regarding these identifiers, see the “Details” section of
-[`?identifiers`](https://gdrplatform.github.io/gDRstyle/reference/identifiers.html).
+[`?identifiers`](https://gdrplatform.github.io/gDRutils/reference/identifiers.html).
 Use `set_env_identifier` or `set_SE_identifiers` to set up the correct
 mappings between the expected fields and your long table column names.
 
@@ -367,7 +367,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.15      gDRutils_1.13.15 gDRimport_1.13.5
+#> [1] kableExtra_1.4.1 gDR_1.13.16      gDRutils_1.13.15 gDRimport_1.13.5
 #> [5] gDRcore_1.13.18  BiocStyle_2.43.0
 #> 
 #> loaded via a namespace (and not attached):
@@ -398,7 +398,7 @@ sessionInfo()
 #> [49] splines_4.6.2               assertthat_0.2.1           
 #> [51] parallel_4.6.2              BiocManager_1.30.27        
 #> [53] formatR_1.14                cellranger_1.1.0           
-#> [55] XVector_0.55.0              matrixStats_1.5.0          
+#> [55] XVector_0.55.0              matrixStats_1.6.0          
 #> [57] vctrs_0.7.4                 sandwich_3.1-3             
 #> [59] Matrix_1.7-6                jsonlite_2.0.0             
 #> [61] carData_3.0-6               bookdown_0.48              
