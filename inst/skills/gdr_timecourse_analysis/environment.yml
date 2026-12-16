@@ -1,0 +1,20 @@
+# R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
+# This file is the only place the requirements are written down.
+r_packages:
+  gDR: ">=1.13.7"       # run_report() with the Incucyte templates
+  gDRcore: ">=1.13.11"  # get_period_timepoints() and the growth-rate computation
+  gDRimport: ">=1.13.3" # .tsv exports and D300 files
+  gDRutils: ">=1.13.11" # the fits
+  gDRplots: ">=1.1.5"   # required by the Incucyte templates; not a dependency of gDR
+  summarytools: ""      # required by report step 1
+  svglite: ""           # required by report step 2
+  BiocStyle: ""         # required to render the report pages
+  qs2: ""               # reading and writing the objects
+
+# Sources: Bioconductor release 3.25 or later, or the development version of Bioconductor. Earlier
+# releases carry versions that are too old for these skills. When a package version above the one
+# in the Bioconductor source is required, install it from the GitHub organization gdrplatform
+# (repository gdrplatform/<package>).
+sources:
+  bioconductor: "3.25"
+  github: gdrplatform
