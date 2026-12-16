@@ -1,0 +1,22 @@
+# R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
+# This file is the only place the requirements are written down.
+r_packages:
+  gDR: ">=1.13.7"        # run_report()
+  gDRimport: ">=1.13.3"  # validate_gdr_input(), import_D300()
+  gDRcore: ">=1.13.11"   # processing pipeline and annotation
+  gDRutils: ">=1.13.21"  # validate_SE(data_type = ) applies the rules of each experiment type
+  gDRplots: ">=1.1.5"    # required by report pages 1 and 2; not a dependency of gDR
+  data.table: ""
+  MultiAssayExperiment: ""
+  BiocStyle: ""          # required by the report pages
+  summarytools: ""       # required by report page 1
+  svglite: ""            # required by report page 2
+  qs2: ""                # reading and writing the objects
+
+# Sources: Bioconductor release 3.25 or later, or the development version of Bioconductor. Earlier
+# releases carry versions that are too old for these skills. When a package version above the one
+# in the Bioconductor source is required, install it from the GitHub organization gdrplatform
+# (repository gdrplatform/<package>).
+sources:
+  bioconductor: "3.25"
+  github: gdrplatform
