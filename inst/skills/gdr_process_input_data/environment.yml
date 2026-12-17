@@ -1,7 +1,7 @@
 # R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
 # This file is the only place the requirements are written down.
 r_packages:
-  gDR: ">=1.13.7"        # run_report()
+  gDR: ">=1.13.19"       # run_report(); report page 2 reads the unit columns
   gDRimport: ">=1.13.3"  # validate_gdr_input(), import_D300()
   gDRcore: ">=1.13.11"   # processing pipeline and annotation
   gDRutils: ">=1.13.34"  # validate_SE(data_type = ) applies the rules of each experiment type; unit columns
