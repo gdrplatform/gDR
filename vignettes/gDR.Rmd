@@ -111,8 +111,8 @@ To do so, we need to tell the software:
 - Which rows in our table to consider as "control" versus "treated" for normalization.
 - Which data type should be converted into SE.
 
-We can do so by setting the `untreated_tag` identifier like `set_env_identifier("untreated_tag" = c("MY_CONTROL_TERMINOLOGY_HERE"))`.
-specifying the `nested_keys` argument within `create_and_normalize_SE` and specifiying `data_type`.
+We can do so by setting the `untreated_tag` identifier like `set_env_identifier("untreated_tag", c("MY_CONTROL_TERMINOLOGY_HERE"))`,
+specifying the `nested_identifiers` and `nested_confounders` arguments of `create_and_normalize_SE` and specifying `data_type`.
 
 ```{r}
 inl <- prepare_input(imported_data)
@@ -138,7 +138,7 @@ se
 ```
 
 ## runDrugResponseProcessingPipeline
-Steps (2) and (3) can be combined into a single step through a convenience function: `runDrugResponseProcessingPipeline`.  Moreover, the output is `MultiAssayExperiment` object with one experiment per each detected data type. Currently four data types are supported: 'single-agent', 'cotreatment', 'codilution' and 'matrix'. The first three data types are processed via the 'single-agent' model while the 'matrix' data is processed via the 'combination' model.
+Steps (2) and (3) can be combined into a single step through a convenience function: `runDrugResponseProcessingPipeline`.  Moreover, the output is `MultiAssayExperiment` object with one experiment per each detected data type. The detected data types are 'single-agent', 'combination' and 'time-course' (see `?identify_data_type`). A combination is any treatment with a second drug, whatever its layout (matrix, co-treatment or co-dilution). The 'single-agent' data are processed via the 'single-agent' model and the 'combination' data via the 'combination' model. The 'time-course' data are normalized, averaged and fitted per time window, and get a `Metrics` assay (see `?runDrugResponseProcessingPipeline`).
 
 ```{r, echo=TRUE, results='asis', warning=FALSE, results='hide', message=FALSE}
 # Run gDR pipeline

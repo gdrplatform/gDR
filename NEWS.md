@@ -1,5 +1,11 @@
-## gDR 1.13.17 - 2026-12-14
+## gDR 1.13.19 - 2026-12-17
 * make the report plots label their axes with the stored unit and response label; needs a gDRplots with conc_unit
+
+## gDR 1.13.18 - 2026-12-16
+* fix the untreated tag call, data types and time-course steps in the vignette, and the fit type in the analysis report
+
+## gDR 1.13.16 - 2026-12-14
+* add five agent skills under `inst/skills` with a guide for agents and a clean-environment check
 
 ## gDR 1.13.15 - 2026-12-14
 * fix `build_report_rmd()` writing steps 1 and 2 without the data their templates read

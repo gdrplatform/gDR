@@ -1,0 +1,15 @@
+# R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
+# This file is the only place the requirements are written down.
+r_packages:
+  gDRutils: ">=1.13.7"   # merge_MAE(), merge_compatibility() and allow_mismatch
+  gDRcore: ""            # annotate_mae_with_drug() and annotate_mae_with_cell_line()
+  MultiAssayExperiment: ""
+  qs2: ""                # reading and writing the objects
+
+# Sources: Bioconductor release 3.25 or later, or the development version of Bioconductor. Earlier
+# releases carry versions that are too old for these skills. When a package version above the one
+# in the Bioconductor source is required, install it from the GitHub organization gdrplatform
+# (repository gdrplatform/<package>).
+sources:
+  bioconductor: "3.25"
+  github: gdrplatform

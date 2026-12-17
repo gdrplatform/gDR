@@ -266,7 +266,7 @@ These files contain the full processed data in a "long" (tidy) format, with one 
 * `p_value`: The p-value associated with the model fit.
 * `rss`: Residual sum of squares, a measure of model error.
 * `x_sd_avg`: The average standard deviation of the normalized response values.
-* `fit_type`: The status of the curve fit (e.g., "DRC4pHillFitModel" for a successful 4-parameter fit, "DRCConstantFitResult" for a flat fit, or "DRCInvalidFitResult" for a failed fit).
+* `fit_type`: The status of the curve fit (e.g., "DRC3pHillFitModelFixS0" for a successful 3-parameter fit with `x_0` fixed and `h`, `x_inf` and `ec50` fitted, "DRCConstantFitResult" for a flat fit, or "DRCInvalidFitResult" for a failed fit).
 * `maxlog10Concentration`: The highest log10 concentration tested.
 * `N_conc`: The number of unique concentrations used in the fit.
 * `cotrt_value` (combo only): The concentration of the fixed co-drug in a dose-response series.
