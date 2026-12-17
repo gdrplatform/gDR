@@ -696,7 +696,8 @@ These heatmaps provide an overview of the averaged response data across all drug
 response_data_sa <- convert_se_assay_to_dt(se = se_sa, 
                                            assay_name = "Averaged", 
                                            unify_metadata = TRUE,
-                                           merge_additional_variables = TRUE)
+                                           merge_additional_variables = TRUE,
+                                           include_units = TRUE)
 # metrics
 metrics <- data.table(metric = c("x", "x_std"))
 
@@ -918,23 +919,25 @@ This is a **visual, qualitative check of individual curve shapes.** It shows the
 response_metrics_sa <- convert_se_assay_to_dt(se = se_sa, 
                                               assay_name = "Metrics", 
                                               unify_metadata = TRUE,
-                                              merge_additional_variables = TRUE)
+                                              merge_additional_variables = TRUE,
+                                              include_units = TRUE)
 cellline_vec <- sort(unique(response_metrics_sa[["CellLineName"]]))
 cellline_vec_names <- vapply(cellline_vec, function(i) escape_special_characters(i), 
                       FUN.VALUE = character(1))
-# the concentration unit of each drug is stored with the data; the plots label their axes with it
-sa_units <- gDR:::.report_drug_units(se_sa)
 
 ls_panel_RV <- pmap(list(cl_name = cellline_vec), 
                     plot_dose_response_sa_qc_panel,
                     dt_metrics = response_metrics_sa,
                     dt_average = response_data_sa,
                     normalization_type = "RV",
-                    conc_unit = sa_units,
                     experiment_type = sa_name)
 names(ls_panel_RV) <- cellline_vec_names
 
 
+```
+
+```{r fit_data_curv_panel_units_note, echo=FALSE, results="asis"}
+cat(gDR:::.assumed_units_note(list(response_metrics_sa)))
 ```
 
 {{#plot_GR_values}}
@@ -945,7 +948,6 @@ ls_panel_GR <- pmap(list(cl_name = cellline_vec),
                     dt_metrics = response_metrics_sa,
                     dt_average = response_data_sa,
                     normalization_type = "GR",
-                    conc_unit = sa_units,
                     experiment_type = sa_name)
 names(ls_panel_GR) <- cellline_vec_names
 

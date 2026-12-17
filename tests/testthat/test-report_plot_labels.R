@@ -1,124 +1,101 @@
-# The report templates pass the stored concentration unit and the experiment type to the plot functions
-# of gDRplots, which then label their axes with them.
+# The report plots take the unit of each drug from the unit columns of their tables and the label of the
+# response from the experiment type, and the report names what it assumes and what it leaves out.
 
-# The code of the R chunks of a template, parsed: the whisker tags that stand on a line of their own
-# (sections) are dropped and the others become a literal, so that the code of every section is read.
-.template_exprs <- function(file) {
+# The units stored for the drugs of an experiment and its tables with the unit columns.
+# `by_drug` names the unit of each drug by its identifier; the other drugs have `unit`.
+.unit_tables <- function(se, assays, unit = "uM", by_drug = NULL) {
+  row_data <- SummarizedExperiment::rowData(se)
+  slots <- intersect(c("Gnumber", "Gnumber_2"), names(row_data))
+  ids <- unique(as.character(unlist(lapply(slots, function(slot) row_data[[slot]]))))
+  units <- stats::setNames(rep(unit, length(ids)), ids)
+  units[names(by_drug)] <- by_drug
+  se <- gDRutils::set_drug_units(se, units)
+  stats::setNames(lapply(assays, function(assay) {
+    gDRutils::convert_se_assay_to_dt(se, assay, unify_metadata = TRUE, merge_additional_variables = TRUE,
+                                     include_units = TRUE)
+  }), assays)
+}
+
+# The code of the first R chunk `name` of a template, with its whisker tags filled from `data`.
+.template_chunk <- function(file, name, data = list()) {
+  path <- system.file("report_templates", file, package = "gDR")
+  testthat::skip_if(path == "", paste("template not installed:", file))
+  lines <- readLines(path, warn = FALSE)
+  open <- grep(sprintf("^```\\{r %s[,}]", name), lines)[[1]]
+  close <- which(lines == "```" & seq_along(lines) > open)[[1]]
+  whisker::whisker.render(paste(lines[(open + 1L):(close - 1L)], collapse = "\n"), data)
+}
+
+# The calls of the functions `fns` in the R chunks of a template, direct ones and those where the function
+# is handed to pmap(), lapply() and the like; each as list(fn, args) with the names of the arguments. The
+# whisker tags are dropped (sections) or replaced by a literal.
+.call_sites <- function(file, fns) {
   path <- system.file("report_templates", file, package = "gDR")
   testthat::skip_if(path == "", paste("template not installed:", file))
   lines <- readLines(path, warn = FALSE)
   fence <- grepl("^\\s*```", lines)
   chunk <- cumsum(fence)
-  r_chunks <- chunk[fence & grepl("^\\s*```\\{r", lines)]
-  code <- lines[chunk %in% r_chunks & !fence]
-  code <- code[!grepl("^\\s*\\{\\{[#^/][^}]*\\}\\}\\s*$", code)]
-  code <- gsub("\\{\\{\\{?[^}]+\\}?\\}\\}", "TRUE", code)
-  list(text = code, exprs = parse(text = code, keep.source = FALSE))
-}
-
-# The calls of the functions `fns` in `exprs`, direct ones and those where the function is handed to
-# pmap(), lapply() and the like; each one as list(fn, args) with `args` the arguments of the call by name.
-.call_sites <- function(exprs, fns) {
+  code <- lines[chunk %in% chunk[fence & grepl("^\\s*```\\{r", lines)] & !fence]
+  code <- gsub("\\{\\{\\{?[^}]+\\}?\\}\\}", "TRUE", code[!grepl("^\\s*\\{\\{[#^/][^}]*\\}\\}\\s*$", code)])
   sites <- list()
   visit <- function(e) {
     if (!is.call(e)) {
       return(invisible(NULL))
     }
-    arg_names <- names(e)
+    parts <- as.list(e)
+    arg_names <- names(parts)
     if (is.null(arg_names)) {
-      arg_names <- rep("", length(e))
+      arg_names <- rep("", length(parts))
     }
-    parts <- lapply(seq_along(e), function(i) if (identical(e[[i]], quote(expr = ))) NULL else e[[i]])
-    names(parts) <- arg_names
     if (is.symbol(e[[1]]) && as.character(e[[1]]) %in% fns) {
-      sites[[length(sites) + 1L]] <<- list(fn = as.character(e[[1]]), args = parts[-1])
+      sites[[length(sites) + 1L]] <<- list(fn = as.character(e[[1]]), args = arg_names[-1])
     } else {
-      for (i in seq_along(parts)[-1]) {
-        if (is.symbol(parts[[i]]) && as.character(parts[[i]]) %in% fns) {
-          sites[[length(sites) + 1L]] <<- list(fn = as.character(parts[[i]]), args = parts[-c(1L, i)])
-        }
+      handed <- vapply(parts[-1], function(p) is.symbol(p) && as.character(p) %in% fns, logical(1))
+      for (i in which(handed) + 1L) {
+        sites[[length(sites) + 1L]] <<- list(fn = as.character(parts[[i]]), args = arg_names[-c(1L, i)])
       }
     }
     invisible(lapply(parts, visit))
   }
-  invisible(lapply(as.list(exprs), visit))
+  invisible(lapply(as.list(parse(text = code, keep.source = FALSE)), visit))
   sites
 }
 
-# every call of a plot function of gDRplots in the templates, with the variables that it gets its unit
-# table and its experiment type from (NA: the argument is not passed)
-.expected_sites <- data.table::data.table(
-  file = c("2-processing_and_QC.Rmd", rep("3-analysis.Rmd", 6L)),
-  fn = c("plot_dose_response_sa_qc_panel", "plot_dose_response_sa_by_CLs", "plot_dose_response_sa_by_drugs",
-         "plot_dose_response_combo_panel", "plot_dose_response_combo_series", "heatmap_combo_metrics_panel",
-         "heatmap_combo_with_isoref_panel"),
-  n = 2L,
-  units = c("sa_units", "sa_units", "sa_units", "combo_units", "combo_units", "combo_units", "combo_units"),
-  type = c("sa_name", "sa_name", "sa_name", "combo_name", "combo_name", NA, NA)
-)
-
-test_that("every call of a plot function in the report templates passes the unit table and the experiment type", {
-  for (template_file in unique(.expected_sites$file)) {
-    template <- .template_exprs(template_file)
-    expected <- .expected_sites[.expected_sites$file == template_file]
-    sites <- .call_sites(template$exprs, expected$fn)
-    # no call of the template is left out of the check, and none is added without it
-    expect_identical(length(sites), sum(expected$n), info = template_file)
-    for (i in seq_len(NROW(expected))) {
-      fn_sites <- Filter(function(s) identical(s$fn, expected$fn[[i]]), sites)
-      expect_length(fn_sites, expected$n[[i]])
-      for (site in fn_sites) {
-        info <- paste(template_file, expected$fn[[i]])
-        expect_identical(site$args[["conc_unit"]], as.symbol(expected$units[[i]]), info = info)
-        if (is.na(expected$type[[i]])) {
-          # the heatmaps have no response label to take
-          expect_false("experiment_type" %in% names(site$args), info = info)
-        } else {
-          expect_identical(site$args[["experiment_type"]], as.symbol(expected$type[[i]]), info = info)
-        }
-      }
+test_that("the plot functions that the templates call pass the argument that .assert_plots_labels looks for", {
+  required <- gDR:::.PLOTS_LABELS_ARGS
+  for (file in c("2-processing_and_QC.Rmd", "3-analysis.Rmd")) {
+    sites <- .call_sites(file, names(required))
+    for (site in sites) {
+      expect_true(all(required[[site$fn]] %in% site$args), info = paste(file, site$fn))
+      expect_false("conc_unit" %in% site$args, info = paste(file, site$fn))
     }
   }
-})
-
-test_that("the templates read the unit table once per experiment and name the experiment of the plots", {
-  qc <- .template_exprs("2-processing_and_QC.Rmd")$text
-  analysis <- .template_exprs("3-analysis.Rmd")$text
-  expect_identical(sum(grepl("^sa_units <- gDR:::\\.report_drug_units\\(se_sa\\)$", qc)), 1L)
-  expect_identical(sum(grepl("^sa_units <- gDR:::\\.report_drug_units\\(mae\\[\\[sa_name\\]\\]\\)$", analysis)), 1L)
-  expect_identical(sum(grepl("^combo_units <- gDR:::\\.report_drug_units\\(mae\\[\\[combo_name\\]\\]\\)$",
-                             analysis)), 1L)
-  for (code in list(qc, analysis)) {
-    expect_identical(sum(code == "gDR:::.assert_plots_labels()"), 1L)
-    # the check is made where gDRplots is attached, before the first unit table is read
-    check_line <- which(code == "gDR:::.assert_plots_labels()")
-    expect_gt(check_line, which(code == "library(gDRplots)"))
-    expect_lt(check_line, which(grepl("^sa_units <- ", code)))
-  }
+  # every function of the list is called by a template
+  called <- unlist(lapply(c("2-processing_and_QC.Rmd", "3-analysis.Rmd"), function(file) {
+    vapply(.call_sites(file, names(required)), `[[`, character(1), "fn")
+  }))
+  expect_setequal(called, names(required))
 })
 
 test_that("the headers of the PRISM report keep the labels they have, so the tab anchors stay", {
   # the registry labels the GR normalization "GR value"; the headers of every template say "GR Value"
-  prism <- .template_exprs("3-1-PRISM_analysis.Rmd")
-  sites <- .call_sites(prism$exprs, "prep_nested_plot_chunk")
+  sites <- .call_sites("3-1-PRISM_analysis.Rmd", "prep_nested_plot_chunk")
   expect_length(sites, 2L)
   for (site in sites) {
-    expect_false("experiment_type" %in% names(site$args))
+    expect_false("experiment_type" %in% site$args)
   }
 })
 
-test_that("the arguments that .assert_plots_labels looks for are the ones the templates pass", {
-  required <- gDR:::.PLOTS_LABELS_ARGS
-  expect_setequal(names(required), .expected_sites$fn)
-  for (i in seq_len(NROW(.expected_sites))) {
-    fn <- .expected_sites$fn[[i]]
-    expected <- if (is.na(.expected_sites$type[[i]])) "conc_unit" else c("conc_unit", "experiment_type")
-    expect_identical(required[[fn]], expected, info = fn)
-  }
+test_that(".plots_installed and .plots_arguments read the installed gDRplots", {
+  expect_type(gDR:::.plots_installed(), "logical")
+  expect_error(gDR:::.plots_arguments(1), "string")
+  expect_null(gDR:::.plots_arguments("no_such_plot_function"))
+  testthat::skip_if_not_installed("gDRplots")
+  expect_true("normalization_type" %in% gDR:::.plots_arguments("plot_dose_response_sa"))
 })
 
-test_that(".assert_plots_labels stops for a gDRplots without the arguments the templates pass", {
-  required <- list(plot_a = c("conc_unit", "experiment_type"), plot_b = "conc_unit")
+test_that(".assert_plots_labels stops for a gDRplots without the argument the templates pass", {
+  required <- list(plot_a = "experiment_type", plot_b = "experiment_type")
   # the check as it runs for an installed (or missing) gDRplots whose functions have the arguments `args_of`
   check_with <- function(installed, args_of) {
     check <- gDR:::.assert_plots_labels
@@ -126,126 +103,195 @@ test_that(".assert_plots_labels stops for a gDRplots without the arguments the t
     mockery::stub(check, ".plots_arguments", function(fn) args_of[[fn]])
     check
   }
-  all_there <- list(plot_a = c("dt", "conc_unit", "experiment_type"), plot_b = c("dt", "conc_unit"))
+  all_there <- list(plot_a = c("dt", "experiment_type"), plot_b = c("dt", "experiment_type"))
 
-  # the arguments are there
+  # the argument is there
   expect_true(check_with(TRUE, all_there)(required))
   expect_true(check_with(TRUE, c(all_there, list(plot_c = "dt")))(required))
 
-  # none of them: the message names the arguments, the functions and what to install
+  # none of them: the message names the argument, the functions and what to install
   none <- list(plot_a = "dt", plot_b = "dt")
-  expect_error(check_with(TRUE, none)(required), "version with the arguments conc_unit, experiment_type in its plot")
-  expect_error(check_with(TRUE, none)(required), "lacks conc_unit in plot_a, plot_b; experiment_type in plot_a[.]")
-  expect_error(check_with(TRUE, none)(required), "Install a gDRplots version that provides them")
+  expect_error(check_with(TRUE, none)(required), "version with the argument experiment_type in its plot")
+  expect_error(check_with(TRUE, none)(required), "lacks experiment_type in plot_a, plot_b[.]")
+  expect_error(check_with(TRUE, none)(required), "Install a gDRplots version that provides it")
 
-  # one argument of one function, and a function that gDRplots does not export
-  no_type <- list(plot_a = c("dt", "conc_unit"), plot_b = c("dt", "conc_unit"))
-  expect_error(check_with(TRUE, no_type)(required), "lacks experiment_type in plot_a[.]")
-  not_exported <- list(plot_a = all_there$plot_a)
-  expect_error(check_with(TRUE, not_exported)(required), "lacks conc_unit in plot_b[.]")
+  # one function lacks it, and a function that gDRplots does not export
+  expect_error(check_with(TRUE, list(plot_a = all_there$plot_a, plot_b = "dt"))(required),
+               "lacks experiment_type in plot_b[.]")
+  expect_error(check_with(TRUE, list(plot_a = all_there$plot_a))(required), "lacks experiment_type in plot_b[.]")
 
   # no gDRplots at all
   expect_error(check_with(FALSE, all_there)(required), "gDRplots is not installed. Install it from https://")
+
+  # the argument of the check
+  expect_error(gDR:::.assert_plots_labels(list()), "length")
+  expect_error(gDR:::.assert_plots_labels("experiment_type"), "list")
+  expect_error(gDR:::.assert_plots_labels(list("experiment_type")), "names")
 })
 
-test_that(".assert_plots_labels reads the plot functions of the gDRplots that is installed", {
-  if (!nzchar(system.file(package = "gDRplots"))) {
-    expect_error(gDR:::.assert_plots_labels(), "gDRplots is not installed")
-  } else {
-    panel <- getExportedValue("gDRplots", "plot_dose_response_sa_qc_panel")
-    if ("conc_unit" %in% names(formals(panel))) {
-      expect_true(gDR:::.assert_plots_labels())
-    } else {
-      expect_error(gDR:::.assert_plots_labels(), "lacks conc_unit in plot_dose_response_sa_qc_panel, ")
+test_that(".assert_plots_labels accepts the gDRplots that the templates are written for", {
+  testthat::skip_if_not_installed("gDRplots", minimum_version = "1.1.10")
+  expect_true(gDR:::.assert_plots_labels())
+})
+
+test_that(".plot_pairs draws every pair and leaves out the pairs that stop with an error", {
+  draw <- function(k) {
+    if (k == 2L) {
+      stop("the concentrations are in more than one unit")
     }
+    if (k == 3L) {
+      return(NULL)
+    }
+    paste("plot", k)
   }
+  res <- gDR:::.plot_pairs(c("a x b", "c x d", "e x f", "g x h"), draw)
+  expect_identical(res$plots, list(`a x b` = "plot 1", `g x h` = "plot 4"))
+  # the reason is kept for the pair that stopped; the pair with nothing to draw has none
+  expect_identical(res$skipped, c(`c x d` = "the concentrations are in more than one unit"))
+
+  # a warning is not caught
+  expect_warning(gDR:::.plot_pairs("a x b", function(k) {
+    warning("a warning")
+    "plot"
+  }), "a warning")
+
+  none <- gDR:::.plot_pairs(character(0), draw)
+  expect_length(none$plots, 0L)
+  expect_length(none$skipped, 0L)
+  expect_error(gDR:::.plot_pairs(c("a", NA), draw), "missing")
+  expect_error(gDR:::.plot_pairs("a", "not a function"), "function")
 })
 
-test_that(".report_drug_units returns the unit table and keeps the warning of gDRutils for the report quiet", {
-  se <- gDRutils::get_synthetic_data("finalMAE_small")[[gDRutils::get_supported_experiments("sa")]]
-  expect_error(gDR:::.report_drug_units(NULL), "SummarizedExperiment")
+test_that(".skipped_pairs_note names the pairs that were left out and the reason", {
+  expect_identical(gDR:::.skipped_pairs_note(character(0), "co-dilution curves"), "")
 
-  # an object without a unit record: every drug in micromolar, assumed, and no warning
-  units <- gDR:::.report_drug_units(se)
-  expect_s3_class(units, "data.table")
-  expect_named(units, c("drug", "unit", "unit_source", "converted_from"))
-  expect_true(all(units$unit == "uM"))
-  expect_true(all(units$unit_source == "assumed"))
+  skipped <- c(`drug_004 + drug_021 (1:1)` = "units 'a' and <b> in `one` curve", `x x y` = "another reason")
+  note <- gDR:::.skipped_pairs_note(skipped, "co-dilution curves")
+  expect_match(note, "^\\*\\*Not drawn:\\*\\* the co-dilution curves of the following pairs are left out")
+  expect_match(note, paste0("\n\n\\* drug_004 \\+ drug_021 \\(1:1\\): ",
+                            "units &#39;a&#39; and &#60;b&#62; in &#96;one&#96; curve\n"))
+  expect_match(note, "\n\\* x x y: another reason\n$")
 
-  # the classed warning of an assumed unit is muffled, any other warning is not
-  warns <- function(condition) {
-    fn <- gDR:::.report_drug_units
-    mockery::stub(fn, "gDRutils::get_drug_units", function(se) {
-      warning(condition)
-      data.table::data.table(drug = "G00002", unit = "uM", unit_source = "assumed", converted_from = NA_character_)
-    })
-    fn(se)
-  }
-  assumed <- structure(class = c("gDR_units_legacy_assumed", "gDR_units_assumed", "warning", "condition"),
-                       list(message = "units assumed", call = NULL))
-  expect_no_warning(warns(assumed))
-  expect_warning(warns(simpleWarning("another warning")), "another warning")
-
-  # the real function: the warning is given once per session, so forget that it was
-  reset <- tryCatch(utils::getFromNamespace(".reset_units_warning", "gDRutils"), error = function(e) NULL)
-  if (!is.null(reset)) {
-    reset()
-    expect_warning(gDRutils::get_drug_units(se), class = "gDR_units_assumed")
-    reset()
-    expect_no_warning(gDR:::.report_drug_units(se))
-  }
-
-  # a stored unit is read as it is, with no assumption
-  drugs <- gDRutils::get_drug_units(se)$drug
-  stored <- gDRutils::set_drug_units(se, stats::setNames(rep("nM", length(drugs)), drugs))
-  expect_no_warning(units <- gDR:::.report_drug_units(stored))
-  expect_true(all(units$unit == "nM"))
-  expect_true(all(units$unit_source == "declared"))
+  expect_error(gDR:::.skipped_pairs_note(c("reason without a pair"), "curves"), "names")
+  expect_error(gDR:::.skipped_pairs_note(skipped, c("a", "b")), "length 1")
 })
 
-test_that("the axis label of a report plot changes only when a unit is stored for the drug", {
-  testthat::skip_if_not_installed("gDRplots")
-  qc_panel <- getExportedValue("gDRplots", "plot_dose_response_sa_qc_panel")
-  testthat::skip_if_not("conc_unit" %in% names(formals(qc_panel)), "the installed gDRplots has no conc_unit argument")
+test_that(".assumed_units_note says which drugs have an assumed unit and stays silent otherwise", {
   sa_name <- gDRutils::get_supported_experiments("sa")
   se <- gDRutils::get_synthetic_data("finalMAE_small")[[sa_name]]
-  metrics <- gDRutils::convert_se_assay_to_dt(se, "Metrics", unify_metadata = TRUE, merge_additional_variables = TRUE)
-  averaged <- gDRutils::convert_se_assay_to_dt(se, "Averaged", unify_metadata = TRUE,
-                                               merge_additional_variables = TRUE)
-  cl <- unique(metrics[["CellLineName"]])[1]
-  drugs <- unique(metrics[["DrugName"]])[2:3]
-  ids <- vapply(drugs, function(d) unique(metrics[["Gnumber"]][metrics[["DrugName"]] == d]), character(1))
-  conc_label <- function(unit) bquote(.("Concentration") ~ "[" ~ .(unit) ~ "]")
-  micromolar <- bquote(.("Concentration") ~ "[" ~ mu * M ~ "]")
-
-  # the calls of the report: the arguments are passed the way the template passes them
-  report_panel <- function(object, normalization_type = "RV") {
-    qc_panel(dt_metrics = metrics, dt_average = averaged, cl_name = cl, d_names = drugs,
-             normalization_type = normalization_type, conc_unit = gDR:::.report_drug_units(object),
-             experiment_type = sa_name)
+  convert <- function(object, assay = "Metrics") {
+    suppressWarnings(gDRutils::convert_se_assay_to_dt(object, assay, unify_metadata = TRUE,
+                                                      merge_additional_variables = TRUE, include_units = TRUE))
   }
-  without_arguments <- qc_panel(dt_metrics = metrics, dt_average = averaged, cl_name = cl, d_names = drugs,
-                                normalization_type = "RV")
+  stored <- .unit_tables(se, "Metrics")[[1]]
+  expect_identical(gDR:::.assumed_units_note(list(stored)), "")
+  expect_identical(gDR:::.assumed_units_note(list()), "")
 
-  # no unit stored: the axis is the one the plot has without the arguments, micromolar
-  plain <- report_panel(se)
-  expect_identical(plain[["labels"]][["x"]], micromolar)
-  expect_identical(plain[["labels"]][["x"]], without_arguments[["labels"]][["x"]])
-  expect_identical(ggplot2::ggplot_build(plain)$data, ggplot2::ggplot_build(without_arguments)$data)
+  # no unit record: every drug has the default unit, assumed
+  legacy <- convert(se)
+  expect_true(all(legacy[["Concentration_unit_source"]] == "assumed"))
+  n_drugs <- data.table::uniqueN(legacy[["DrugName"]])
+  note <- gDR:::.assumed_units_note(list(legacy))
+  expect_match(note, sprintf("no unit is stored with the data for %d of the %d drugs", n_drugs, n_drugs),
+               fixed = TRUE)
+  expect_match(note, "assumed to be in \U00B5M, and the plots label them so", fixed = TRUE)
+  expect_match(note, "`gDRutils::set_drug_units()`", fixed = TRUE)
+  expect_match(note, "(drug_", fixed = TRUE)
+  # a table without the unit columns says nothing
+  expect_identical(gDR:::.assumed_units_note(list(legacy[, !grepl("_unit", names(legacy)), with = FALSE])), "")
 
-  # nanomolar for one of the two drugs: the axis lists both units
-  one_nm <- gDRutils::set_drug_units(se, stats::setNames("nM", ids[[1]]))
-  expect_identical(report_panel(one_nm)[["labels"]][["x"]], conc_label("nM, \U00B5M"))
-  # nanomolar for both
-  both_nm <- gDRutils::set_drug_units(se, stats::setNames(rep("nM", 2L), ids))
-  expect_identical(report_panel(both_nm)[["labels"]][["x"]], conc_label("nM"))
-  # a unit that is stored for another drug changes nothing here
-  other <- setdiff(gDR:::.report_drug_units(se)$drug, ids)[[1]]
-  elsewhere <- gDRutils::set_drug_units(se, stats::setNames("nM", other))
-  expect_identical(report_panel(elsewhere)[["labels"]][["x"]], micromolar)
+  # a record for one drug: only the others are named, in both drug slots of a combination
+  combo_name <- gDRutils::get_supported_experiments("combo")
+  combo <- gDRutils::get_synthetic_data("combo_matrix_small")[[combo_name]]
+  partial <- convert(gDRutils::set_drug_units(combo, c(G00004 = "nM")))
+  drugs <- unique(c(partial[["DrugName"]], partial[["DrugName_2"]]))
+  note <- gDR:::.assumed_units_note(list(partial))
+  expect_match(note, sprintf("no unit is stored with the data for %d of the %d drugs (drug_005",
+                             length(drugs) - 1L, length(drugs)), fixed = TRUE)
+  expect_false(grepl("drug_004", note, fixed = TRUE))
 
-  # the response axis shows the label that the experiment type declares for the normalization
-  expect_identical(without_arguments[["labels"]][["y"]], "RV")
-  expect_identical(plain[["labels"]][["y"]], "Relative Viability")
-  expect_identical(report_panel(se, "GR")[["labels"]][["y"]], "GR value")
+  # five drugs are named, the others are counted
+  many <- data.table::data.table(DrugName = sprintf("drug_%02d", 8:1), Concentration_unit = "uM",
+                                 Concentration_unit_source = "assumed")
+  expect_match(gDR:::.assumed_units_note(list(many)),
+               "for 8 of the 8 drugs (drug_01, drug_02, drug_03, drug_04, drug_05 and 3 more)", fixed = TRUE)
+  expect_error(gDR:::.assumed_units_note(list(NULL)), "missing")
+})
+
+test_that("a co-dilution pair with two units is left out with its units and the advice, the others are drawn", {
+  testthat::skip_if_not_installed("gDRplots", minimum_version = "1.1.10")
+  combo_name <- gDRutils::get_supported_experiments("combo")
+  se <- gDRutils::get_synthetic_data("combo_matrix_small")[[combo_name]]
+  tables <- list(
+    mixed = .unit_tables(se, c("Metrics", "Averaged"), by_drug = c(G00004 = "nM", G00021 = "uM")),
+    same = .unit_tables(se, c("Metrics", "Averaged"), unit = "nM")
+  )
+  cell_lines <- unique(tables$same$Metrics[["CellLineName"]])
+  draw <- function(k) {
+    gDRplots::plot_dose_response_combo_series(tables[[k]]$Metrics, tables[[k]]$Averaged, "drug_004", "drug_021",
+                                              cell_lines, layout = "codilution", ratio = 1,
+                                              normalization_type = "RV", experiment_type = combo_name)
+  }
+  res <- gDR:::.plot_pairs(c("mixed pair", "same pair"), draw)
+
+  expect_identical(names(res$plots), "same pair")
+  expect_identical(res$plots[["same pair"]][[1]][["labels"]][["x"]], "Concentration [nM]")
+  expect_identical(names(res$skipped), "mixed pair")
+  expect_match(res$skipped[["mixed pair"]], "(nM, uM)", fixed = TRUE)
+  expect_match(res$skipped[["mixed pair"]], "gDRutils::convert_concentration()", fixed = TRUE)
+  note <- gDR:::.skipped_pairs_note(res$skipped, "co-dilution curves")
+  expect_match(note, "* mixed pair: ", fixed = TRUE)
+  expect_match(note, "convert_concentration()", fixed = TRUE)
+})
+
+test_that("the analysis report draws the single-agent curves with the units of its tables", {
+  testthat::skip_if_not_installed("gDRplots", minimum_version = "1.1.10")
+  sa_name <- gDRutils::get_supported_experiments("sa")
+  se <- gDRutils::get_synthetic_data("finalMAE_small")[[sa_name]]
+  metrics <- gDRutils::convert_se_assay_to_dt(se, "Metrics", unify_metadata = TRUE,
+                                              merge_additional_variables = TRUE)
+  drugs <- unique(metrics[["DrugName"]])
+  ids <- vapply(drugs, function(d) unique(metrics[["Gnumber"]][metrics[["DrugName"]] == d]), character(1))
+
+  # the chunks of the template that make the tables, note the assumed units and draw the curves of the drugs
+  run_report_chunks <- function(object, wd, curves = "fit_data_curv_cl_viz_RV") {
+    env <- new.env(parent = globalenv())
+    env$mae <- MultiAssayExperiment::MultiAssayExperiment(experiments = stats::setNames(list(object), sa_name))
+    env$sa_name <- sa_name
+    env$wd <- wd
+    chunks <- c("split_assay", "save_csv", "prepare_data_sa", curves)
+    code <- vapply(chunks, .template_chunk, character(1), file = "3-analysis.Rmd",
+                   data = list(verbose_mode = TRUE, viz_format = "png"))
+    packages <- c("SummarizedExperiment", "data.table", "gDRutils", "gDRplots", "purrr")
+    suppressWarnings(eval(parse(text = c(sprintf("library(%s)", packages), code)), envir = env))
+    note_code <- .template_chunk("3-analysis.Rmd", "units_note")
+    env$note <- paste(utils::capture.output(eval(parse(text = note_code), envir = env)), collapse = "\n")
+    env
+  }
+  x_label <- function(env, drug) env$ls_curv_RV[[drug]][["labels"]][["x"]]
+
+  wd <- tempfile("report_")
+  dir.create(file.path(wd, "tables"), recursive = TRUE)
+  on.exit(unlink(wd, recursive = TRUE), add = TRUE)
+
+  # one drug in nanomolar, the others in micromolar: each plot has the unit of its drug
+  units <- stats::setNames(c("nM", rep("uM", length(ids) - 1L)), ids)
+  one_nm <- run_report_chunks(gDRutils::set_drug_units(se, units), wd)
+  expect_identical(x_label(one_nm, drugs[[1]]), "Concentration [nM]")
+  expect_identical(x_label(one_nm, drugs[[2]]), "Concentration [\U00B5M]")
+  expect_identical(one_nm$ls_curv_RV[[1]][["labels"]][["y"]], "Relative Viability")
+  expect_identical(one_nm$note, "")
+  # the curves of the cell lines, with all drugs on one axis
+  by_drugs <- run_report_chunks(gDRutils::set_drug_units(se, units), wd, curves = "fit_data_curv_d_viz_RV")
+  expect_identical(by_drugs$ls_curv_RV[[1]][["labels"]][["x"]], "Concentration [nM, \U00B5M]")
+  # the saved tables have the unit columns
+  saved <- data.table::fread(file.path(wd, "tables", sprintf("%s-assay-data__Metrics.csv", sa_name)),
+                             nrows = 1L)
+  expect_true(all(c("Concentration_unit", "Concentration_unit_source") %in% names(saved)))
+  expect_identical(saved[["Concentration_unit_source"]], "declared")
+
+  # no unit record: micromolar, and the report says that it is assumed
+  legacy <- run_report_chunks(se, wd)
+  expect_identical(x_label(legacy, drugs[[1]]), "Concentration [\U00B5M]")
+  expect_match(legacy$note, "no unit is stored with the data for", fixed = TRUE)
 })

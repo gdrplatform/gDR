@@ -1,5 +1,7 @@
 ## gDR 1.13.19 - 2026-12-17
-* make the report plots label their axes with the stored unit and response label; needs a gDRplots with conc_unit
+* make the report plots take the unit of each drug from the unit columns of the tables; needs gDRplots 1.1.10
+* add the unit columns to the saved tables and a note on assumed units to the processing and analysis reports
+* handle a co-dilution or co-treatment pair that cannot be drawn by leaving it out with a note in the report
 
 ## gDR 1.13.18 - 2026-12-16
 * fix the untreated tag call, data types and time-course steps in the vignette, and the fit type in the analysis report

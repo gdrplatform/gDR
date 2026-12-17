@@ -68,10 +68,16 @@
 #' dependency breaks dependency resolution for everything that installs this package. Install it
 #' from \url{https://github.com/gdrplatform/gDRplots} before rendering the bundled templates, or
 #' point \code{rmd_template_path} at templates that do not need it. The bundled templates of the
-#' processing and analysis steps need a gDRplots whose plot functions have the arguments \code{conc_unit}
-#' and \code{experiment_type}: their plots label the concentration axes with the unit stored with the data
-#' and the response axes with the label of the normalization of the experiment type. They look for the
-#' arguments, not for a version, and stop with a message that names them when the installed gDRplots lacks them.
+#' processing and analysis steps need gDRplots 1.1.10 or later: its plot functions read the unit of each drug
+#' from the unit columns of the tables and have the argument \code{experiment_type}, so that the plots label
+#' the concentration axes with the unit stored with the data and the response axes with the label of the
+#' normalization of the experiment type. The templates look for the argument, not for a version, and stop with
+#' a message that names it when the installed gDRplots lacks it.
+#'
+#' The tables of the analysis step, written as xlsx or csv files, carry the unit of each drug next to the
+#' concentrations: \code{Concentration_unit} and \code{Concentration_unit_source} for the first drug and
+#' \code{Concentration_2_unit} and \code{Concentration_2_unit_source} for the second drug of a combination. A
+#' drug without a stored unit is read in micromolar and marked \code{assumed}, and the reports say so.
 #'
 #' **By default, if the pipeline fails at any point, it will automatically clean up by removing the output
 #' directory it created for the run. This can be disabled for debugging.**
