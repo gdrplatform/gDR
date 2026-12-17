@@ -231,6 +231,7 @@ library(gDRutils)
 library(gDRplots)
 library(ggplot2)
 library(purrr)
+gDR:::.assert_plots_labels()
 ```
 
 # Key Output Files
@@ -308,7 +309,7 @@ These files contain the full processed data in a "long" (tidy) format, with one 
 * `log10_ratio_conc`: The log10 of the concentration ratio, used as the x-axis for the CI plot.
 * `log2_CI`: The log2 of the Combination Index, used as the y-axis for the CI plot (where 0 = additivity).
 
-
+**Unit columns (every sheet):** The unit of the concentrations is part of every table. `Concentration_unit` gives the unit of the first drug (combo: `Concentration_2_unit` for the second drug), and `Concentration_unit_source` (combo: `Concentration_2_unit_source`) says where the unit comes from (`declared`, `read`, `converted`), with `assumed` for a unit that is taken to be micromolar because the data store none.
 
 
 
@@ -349,7 +350,8 @@ assay_list <- MAEpply(mae, function(x) {
   lst <- lapply(setdiff(assayNames(x), c("RawTreated", "Controls", "Normalized")),
                 function(y) convert_se_assay_to_dt(x, y,
                                                    unify_metadata = TRUE,
-                                                   merge_additional_variables = TRUE))
+                                                   merge_additional_variables = TRUE,
+                                                   include_units = TRUE))
   names(lst) <- setdiff(assayNames(x), c("RawTreated", "Controls", "Normalized"))
   lst
 })
@@ -399,6 +401,10 @@ response_metrics_sa_capped <-
                        col = "xc50",
                        capping_fold = 5)
 
+```
+
+```{r units_note, echo=FALSE, results="asis"}
+cat(gDR:::.assumed_units_note(Filter(is.data.table, lapply(assay_list, `[[`, "Metrics"))))
 ```
 
 ```{r verbose_mode_info, echo=FALSE}
@@ -462,7 +468,8 @@ if ({{verbose_mode}}) {
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "RV")
+                                             normalization_type = "RV",
+                                             experiment_type = sa_name)
   names(ls_curv_RV) <- vapply(names(ls_curv_RV), function(i) escape_special_characters(i), 
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -488,7 +495,8 @@ if ({{verbose_mode}}) {
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "GR")
+                                             normalization_type = "GR",
+                                             experiment_type = sa_name)
   names(ls_curv_GR) <- vapply(names(ls_curv_GR), function(i) escape_special_characters(i), 
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -701,7 +709,8 @@ ls_curv_RV <- plot_dose_response_sa_by_drugs(dt_metrics = response_metrics_sa,
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "RV")
+                                             normalization_type = "RV",
+                                             experiment_type = sa_name)
 names(ls_curv_RV) <- vapply(names(ls_curv_RV), function(i) escape_special_characters(i), 
                             FUN.VALUE = character(1), USE.NAMES = FALSE)
 
@@ -714,7 +723,8 @@ ls_curv_GR <- plot_dose_response_sa_by_drugs(dt_metrics = response_metrics_sa,
                                              dt_average = response_data_sa,
                                              cellline_name_vec = cellline_name_vec, 
                                              drug_name_vec = drug_name_vec,
-                                             normalization_type = "GR")
+                                             normalization_type = "GR",
+                                             experiment_type = sa_name)
 names(ls_curv_GR) <- vapply(names(ls_curv_GR), function(i) escape_special_characters(i), 
                             FUN.VALUE = character(1), USE.NAMES = FALSE)
 
@@ -1400,7 +1410,8 @@ if ({{verbose_mode}}) {
   ls_curv_RV <- pmap(list(cl_name = cellline_name_vec),
                      plot_dose_response_combo_panel,
                      dt_average = response_data_combo,
-                     normalization_type = "RV")
+                     normalization_type = "RV",
+                     experiment_type = combo_name)
   names(ls_curv_RV) <- vapply(cellline_name_vec, function(i) escape_special_characters(i),
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -1435,7 +1446,8 @@ if ({{verbose_mode}}) {
   ls_curv_GR <- pmap(list(cl_name = cellline_name_vec),
                      plot_dose_response_combo_panel,
                      dt_average = response_data_combo,
-                     normalization_type = "GR")
+                     normalization_type = "GR",
+                     experiment_type = combo_name)
   names(ls_curv_GR) <- vapply(cellline_name_vec, function(i) escape_special_characters(i),
                               FUN.VALUE = character(1), USE.NAMES = FALSE)
 } else {
@@ -1992,7 +2004,8 @@ For each pair: up to six cell lines that span its response (the most sensitive, 
 
 ```{r codilution_curves_viz, warning=FALSE, fig.show="hide"}
 codil_curves <- function(norm) {
-  plts <- lapply(seq_len(NROW(codil_series)), function(k) {
+  labels <- sprintf("%s + %s (1:%s)", codil_series$DrugName, codil_series$DrugName_2, codil_series$ratio)
+  res <- gDR:::.plot_pairs(labels, function(k) {
     s <- codil_series[k]
     cls <- pick_codil_cell_lines(codil_fits[normalization_type == norm & DrugName == s$DrugName &
                                               DrugName_2 == s$DrugName_2 & ratio == s$ratio])
@@ -2005,26 +2018,30 @@ codil_curves <- function(norm) {
                                                      cellline_name_vec = cls,
                                                      layout = "codilution",
                                                      ratio = s$ratio,
-                                                     normalization_type = norm))
+                                                     normalization_type = norm,
+                                                     experiment_type = combo_name))
   })
-  names(plts) <- vapply(seq_len(NROW(codil_series)), function(k) {
-    escape_special_characters(sprintf("%s + %s (1:%s)", codil_series$DrugName[k], codil_series$DrugName_2[k],
-                                      codil_series$ratio[k]))
-  }, character(1))
-  plts[!vapply(plts, is.null, logical(1))]
+  names(res$plots) <- vapply(names(res$plots), function(i) escape_special_characters(i),
+                             FUN.VALUE = character(1), USE.NAMES = FALSE)
+  res
 }
-ls_codil_curv_RV <- codil_curves("RV")
+codil_curves_RV <- codil_curves("RV")
+ls_codil_curv_RV <- codil_curves_RV$plots
 {{#plot_GR}}
-ls_codil_curv_GR <- codil_curves("GR")
+ls_codil_curv_GR <- codil_curves("GR")$plots
 {{/plot_GR}}
 
+```
+
+```{r codilution_curves_note, echo=FALSE, results="asis"}
+cat(gDR:::.skipped_pairs_note(codil_curves_RV$skipped, "co-dilution curves"))
 ```
 
 ::: {.fullwidth}
 
 #### Relative Viability {.tabset .tabset-dropdown}
 
-```{r codilution_curves_tab_RV, warning=FALSE, echo=FALSE}
+```{r codilution_curves_tab_RV, warning=FALSE, echo=FALSE, eval=length(ls_codil_curv_RV) > 0}
 ls_link_RV <- prep_filename_path(plt_list = ls_codil_curv_RV,
                                  prefix = "codil_curv_RV__",
                                  path_file = file.path(".", "plots"),
@@ -2044,7 +2061,7 @@ invisible(loop(seq_along(ls_codil_curv_RV), function(x) {
 
 ```
 
-`r knitr::knit(text = unlist(plts_RV))`
+`r if (length(ls_codil_curv_RV)) knitr::knit(text = unlist(plts_RV))`
 :::
 
 {{#plot_GR}}
@@ -2052,7 +2069,7 @@ invisible(loop(seq_along(ls_codil_curv_RV), function(x) {
 
 #### GR Value {.tabset .tabset-dropdown}
 
-```{r codilution_curves_tab_GR, warning=FALSE, echo=FALSE}
+```{r codilution_curves_tab_GR, warning=FALSE, echo=FALSE, eval=length(ls_codil_curv_GR) > 0}
 ls_link_GR <- prep_filename_path(plt_list = ls_codil_curv_GR,
                                  prefix = "codil_curv_GR__",
                                  path_file = file.path(".", "plots"),
@@ -2072,7 +2089,7 @@ invisible(loop(seq_along(ls_codil_curv_GR), function(x) {
 
 ```
 
-`r knitr::knit(text = unlist(plts_GR))`
+`r if (length(ls_codil_curv_GR)) knitr::knit(text = unlist(plts_GR))`
 :::
 {{/plot_GR}}
 
@@ -2326,7 +2343,8 @@ For each pair: up to six cell lines that span its response at the highest fixed 
 
 ```{r cotreatment_curves_viz, warning=FALSE, fig.show="hide"}
 cotrt_curves <- function(norm) {
-  plts <- lapply(seq_len(NROW(cotrt_pairs)), function(k) {
+  labels <- sprintf("%s x %s", cotrt_pairs$DrugName, cotrt_pairs$DrugName_2)
+  res <- gDR:::.plot_pairs(labels, function(k) {
     p <- cotrt_pairs[k]
     cls <- pick_cotrt_cell_lines(cotrt_shift[normalization_type == norm & DrugName == p$DrugName &
                                                DrugName_2 == p$DrugName_2],
@@ -2341,25 +2359,30 @@ cotrt_curves <- function(norm) {
                                                      cellline_name_vec = cls,
                                                      layout = "cotreatment",
                                                      fixed_drug = p$fixed_drug,
-                                                     normalization_type = norm))
+                                                     normalization_type = norm,
+                                                     experiment_type = combo_name))
   })
-  names(plts) <- vapply(seq_len(NROW(cotrt_pairs)), function(k) {
-    escape_special_characters(sprintf("%s x %s", cotrt_pairs$DrugName[k], cotrt_pairs$DrugName_2[k]))
-  }, character(1))
-  plts[!vapply(plts, is.null, logical(1))]
+  names(res$plots) <- vapply(names(res$plots), function(i) escape_special_characters(i),
+                             FUN.VALUE = character(1), USE.NAMES = FALSE)
+  res
 }
-ls_cotrt_curv_RV <- cotrt_curves("RV")
+cotrt_curves_RV <- cotrt_curves("RV")
+ls_cotrt_curv_RV <- cotrt_curves_RV$plots
 {{#plot_GR}}
-ls_cotrt_curv_GR <- cotrt_curves("GR")
+ls_cotrt_curv_GR <- cotrt_curves("GR")$plots
 {{/plot_GR}}
 
+```
+
+```{r cotreatment_curves_note, echo=FALSE, results="asis"}
+cat(gDR:::.skipped_pairs_note(cotrt_curves_RV$skipped, "co-treatment curves"))
 ```
 
 ::: {.fullwidth}
 
 #### Relative Viability {.tabset .tabset-dropdown}
 
-```{r cotreatment_curves_tab_RV, warning=FALSE, echo=FALSE}
+```{r cotreatment_curves_tab_RV, warning=FALSE, echo=FALSE, eval=length(ls_cotrt_curv_RV) > 0}
 ls_link_RV <- prep_filename_path(plt_list = ls_cotrt_curv_RV,
                                  prefix = "cotrt_curv_RV__",
                                  path_file = file.path(".", "plots"),
@@ -2379,7 +2402,7 @@ invisible(loop(seq_along(ls_cotrt_curv_RV), function(x) {
 
 ```
 
-`r knitr::knit(text = unlist(plts_RV))`
+`r if (length(ls_cotrt_curv_RV)) knitr::knit(text = unlist(plts_RV))`
 :::
 
 {{#plot_GR}}
@@ -2387,7 +2410,7 @@ invisible(loop(seq_along(ls_cotrt_curv_RV), function(x) {
 
 #### GR Value {.tabset .tabset-dropdown}
 
-```{r cotreatment_curves_tab_GR, warning=FALSE, echo=FALSE}
+```{r cotreatment_curves_tab_GR, warning=FALSE, echo=FALSE, eval=length(ls_cotrt_curv_GR) > 0}
 ls_link_GR <- prep_filename_path(plt_list = ls_cotrt_curv_GR,
                                  prefix = "cotrt_curv_GR__",
                                  path_file = file.path(".", "plots"),
@@ -2407,7 +2430,7 @@ invisible(loop(seq_along(ls_cotrt_curv_GR), function(x) {
 
 ```
 
-`r knitr::knit(text = unlist(plts_GR))`
+`r if (length(ls_cotrt_curv_GR)) knitr::knit(text = unlist(plts_GR))`
 :::
 {{/plot_GR}}
 

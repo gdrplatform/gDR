@@ -247,7 +247,17 @@ The report templates shipped in \code{inst/report_templates} additionally attach
 \code{Suggests}: it is not released on CRAN or Bioconductor yet, and an unresolvable soft
 dependency breaks dependency resolution for everything that installs this package. Install it
 from \url{https://github.com/gdrplatform/gDRplots} before rendering the bundled templates, or
-point \code{rmd_template_path} at templates that do not need it.
+point \code{rmd_template_path} at templates that do not need it. The bundled templates of the
+processing and analysis steps need gDRplots 1.1.10 or later: its plot functions read the unit of each drug
+from the unit columns of the tables and have the argument \code{experiment_type}, so that the plots label
+the concentration axes with the unit stored with the data and the response axes with the label of the
+normalization of the experiment type. The templates check the installed version and stop with a message that
+names the version they need and the installed one when gDRplots is not installed or older.
+
+The tables of the analysis step, written as xlsx or csv files, carry the unit of each drug next to the
+concentrations: \code{Concentration_unit} and \code{Concentration_unit_source} for the first drug and
+\code{Concentration_2_unit} and \code{Concentration_2_unit_source} for the second drug of a combination. A
+drug without a stored unit is read in micromolar and marked \code{assumed}, and the reports say so.
 
 \strong{By default, if the pipeline fails at any point, it will automatically clean up by removing the output
 directory it created for the run. This can be disabled for debugging.}
