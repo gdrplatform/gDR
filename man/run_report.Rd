@@ -251,8 +251,8 @@ point \code{rmd_template_path} at templates that do not need it. The bundled tem
 processing and analysis steps need gDRplots 1.1.10 or later: its plot functions read the unit of each drug
 from the unit columns of the tables and have the argument \code{experiment_type}, so that the plots label
 the concentration axes with the unit stored with the data and the response axes with the label of the
-normalization of the experiment type. The templates look for the argument, not for a version, and stop with
-a message that names it when the installed gDRplots lacks it.
+normalization of the experiment type. The templates check the installed version and stop with a message that
+names the version they need and the installed one when gDRplots is not installed or older.
 
 The tables of the analysis step, written as xlsx or csv files, carry the unit of each drug next to the
 concentrations: \code{Concentration_unit} and \code{Concentration_unit_source} for the first drug and

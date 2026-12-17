@@ -2,20 +2,19 @@
 % Please edit documentation in R/report_plot_labels.R
 \name{.assert_plots_labels}
 \alias{.assert_plots_labels}
-\title{Check that the installed gDRplots has the arguments the report templates pass}
+\title{Check that the installed gDRplots is new enough for the report templates}
 \usage{
-.assert_plots_labels(required = .PLOTS_LABELS_ARGS)
+.assert_plots_labels(min_version = .GDRPLOTS_MIN_VERSION)
 }
 \arguments{
-\item{required}{named list of character vectors, the arguments that each plot function of gDRplots has to
-have}
+\item{min_version}{string, the lowest version of gDRplots that the report templates work with}
 }
 \value{
-\code{TRUE}, invisibly, when gDRplots has the arguments
+\code{TRUE}, invisibly, when the installed gDRplots has at least that version
 }
 \description{
-Stops with a message that names what is missing and says what to install when gDRplots is not installed or
-its plot functions lack the argument that the templates pass. Without this the report would stop later, at
-the first plot, with the message that an argument is unused.
+Stops with a message that names the lowest version and says what to install when gDRplots is not installed
+or older than that. Without this the report would stop later, at the first plot, with the message that an
+argument is unused.
 }
 \keyword{internal}

@@ -2,74 +2,35 @@
 # data. The tables that the templates plot carry the unit of each drug in unit columns
 # (convert_se_assay_to_dt(include_units = TRUE)), which the plot functions of gDRplots read. The curve plots
 # take the label of the normalization from the experiment type that the templates pass as `experiment_type`.
-# This file holds the check of that argument, the note that tells a reader which units are assumed, and the
-# drawing of the plots of drug pairs, where a pair that cannot be drawn is named in the report.
+# This file holds the check of the gDRplots version, the note that tells a reader which units are assumed, and
+# the drawing of the plots of drug pairs, where a pair that cannot be drawn is named in the report.
 
-# The plot functions of gDRplots that the templates call with `experiment_type`, and the argument. gDRplots is
-# not a declared dependency (see run_report()), so the templates look for the argument itself.
-.PLOTS_LABELS_ARGS <- list(
-  plot_dose_response_sa_qc_panel = "experiment_type",
-  plot_dose_response_sa_by_CLs = "experiment_type",
-  plot_dose_response_sa_by_drugs = "experiment_type",
-  plot_dose_response_combo_panel = "experiment_type",
-  plot_dose_response_combo_series = "experiment_type"
-)
+# The lowest version of gDRplots whose plot functions read the unit columns and have the argument
+# `experiment_type`. gDRplots is not a declared dependency (see run_report()), so the templates check it.
+.GDRPLOTS_MIN_VERSION <- "1.1.10"
 
-#' Check whether gDRplots is installed
+#' Check that the installed gDRplots is new enough for the report templates
 #'
-#' @return logical, \code{TRUE} when gDRplots is installed
+#' Stops with a message that names the lowest version and says what to install when gDRplots is not installed
+#' or older than that. Without this the report would stop later, at the first plot, with the message that an
+#' argument is unused.
+#'
+#' @param min_version string, the lowest version of gDRplots that the report templates work with
+#'
+#' @return \code{TRUE}, invisibly, when the installed gDRplots has at least that version
 #' @keywords internal
-.plots_installed <- function() {
-  nzchar(system.file(package = "gDRplots"))
-}
-
-#' Get the arguments of a plot function of gDRplots
-#'
-#' @param fn string, name of a function that gDRplots exports
-#'
-#' @return character vector with the names of the arguments of the function, \code{NULL} when gDRplots does
-#'   not export it
-#' @keywords internal
-.plots_arguments <- function(fn) {
-  checkmate::assert_string(fn)
-  f <- tryCatch(getExportedValue("gDRplots", fn), error = function(e) NULL)
-  if (is.function(f)) names(formals(f)) else NULL
-}
-
-#' Check that the installed gDRplots has the arguments the report templates pass
-#'
-#' Stops with a message that names what is missing and says what to install when gDRplots is not installed or
-#' its plot functions lack the argument that the templates pass. Without this the report would stop later, at
-#' the first plot, with the message that an argument is unused.
-#'
-#' @param required named list of character vectors, the arguments that each plot function of gDRplots has to
-#'   have
-#'
-#' @return \code{TRUE}, invisibly, when gDRplots has the arguments
-#' @keywords internal
-.assert_plots_labels <- function(required = .PLOTS_LABELS_ARGS) {
-  checkmate::assert_list(required, types = "character", names = "unique", min.len = 1L)
+.assert_plots_labels <- function(min_version = .GDRPLOTS_MIN_VERSION) {
+  checkmate::assert_string(min_version)
   source_url <- "https://github.com/gdrplatform/gDRplots"
-  if (!.plots_installed()) {
-    stop("The report plots label their axes with the stored concentration unit, which needs a gDRplots that reads ",
-         "the unit columns of the tables and has the argument experiment_type in its plot functions, and gDRplots ",
-         "is not installed. Install it from ", source_url, ".", call. = FALSE)
+  needs <- sprintf(paste0("The report plots label their axes with the unit that is stored with the data, ",
+                          "which needs gDRplots %s or later"), min_version)
+  installed <- tryCatch(utils::packageVersion("gDRplots"), packageNotFoundError = function(e) NULL)
+  if (is.null(installed)) {
+    stop(needs, ", and gDRplots is not installed. Install it from ", source_url, ".", call. = FALSE)
   }
-  lacking <- lapply(names(required), function(fn) setdiff(required[[fn]], .plots_arguments(fn)))
-  names(lacking) <- names(required)
-  lacking <- lacking[lengths(lacking) > 0L]
-  if (length(lacking)) {
-    installed <- tryCatch(as.character(utils::packageVersion("gDRplots")), error = function(e) "unknown")
-    # by argument: the functions that lack it
-    lacks <- vapply(unique(unlist(lacking)), function(arg) {
-      sprintf("%s in %s", arg, toString(names(lacking)[vapply(lacking, function(l) arg %in% l, logical(1))]))
-    }, character(1))
-    stop(sprintf(
-      paste0("The report plots label their axes with the stored concentration unit, which needs a gDRplots ",
-             "version with the argument %s in its plot functions; the installed gDRplots (%s) lacks %s. ",
-             "Install a gDRplots version that provides it (%s)."),
-      toString(unique(unlist(required))), installed, paste(lacks, collapse = "; "), source_url
-    ), call. = FALSE)
+  if (installed < min_version) {
+    stop(needs, "; the installed version is ", as.character(installed), ". Install a newer version from ",
+         source_url, ".", call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -133,41 +94,57 @@
 #'
 #' A drug whose unit is not stored with the data is read in the default unit of gDRutils, which the unit
 #' source column of the tables marks as \code{assumed}. gDRutils warns about that once per R session and the
-#' templates do not show warnings, so the report states it from the tables.
+#' templates do not show warnings, so the report states it from the tables. A drug has a unit record per
+#' experiment: when the drugs of all experiments lack one, or there is one experiment, a single sentence
+#' gives the number of drugs; otherwise each experiment with an assumed unit is named with its drugs.
 #'
-#' @param dts list of \code{data.table}s made by \code{convert_se_assay_to_dt(include_units = TRUE)}; a table
-#'   without the unit columns says nothing
+#' @param dts list of \code{data.table}s made by \code{convert_se_assay_to_dt(include_units = TRUE)}, one per
+#'   experiment and named by it; a table without the unit columns says nothing
 #'
 #' @return string with the markdown of the note, \code{""} when no drug has an assumed unit
 #' @keywords internal
 .assumed_units_note <- function(dts) {
   checkmate::assert_list(dts, types = "data.table", any.missing = FALSE)
   slots <- list(c(drug = "drug_name", role = "concentration"), c(drug = "drug_name2", role = "concentration2"))
-  found <- unlist(lapply(slots, function(slot) {
-    drug_col <- gDRutils::get_env_identifiers(slot[["drug"]])
-    cols <- gDRutils::get_unit_columns(slot[["role"]])
-    lapply(dts, function(dt) {
+  # per experiment: each drug of both drug slots and whether its unit is assumed
+  found <- lapply(dts, function(dt) {
+    data.table::rbindlist(lapply(slots, function(slot) {
+      drug_col <- gDRutils::get_env_identifiers(slot[["drug"]])
+      cols <- gDRutils::get_unit_columns(slot[["role"]])
       if (!all(c(drug_col, cols$unit, cols$unit_source) %in% names(dt))) {
         return(NULL)
       }
       has_unit <- !is.na(dt[[cols$unit]])
       data.table::data.table(drug = as.character(dt[[drug_col]][has_unit]),
                              assumed = dt[[cols$unit_source]][has_unit] == "assumed")
-    })
-  }), recursive = FALSE)
-  found <- data.table::rbindlist(found)
-  assumed <- if (NROW(found)) sort(unique(found$drug[found$assumed])) else character(0)
-  if (!length(assumed)) {
+    }))
+  })
+  names(found) <- if (is.null(names(dts))) sprintf("experiment %d", seq_along(dts)) else names(dts)
+  found <- Filter(NROW, found)
+  assumed <- lapply(found, function(f) sort(unique(f$drug[f$assumed])))
+  if (!any(lengths(assumed))) {
     return("")
   }
-  shown <- utils::head(assumed, 5L)
-  more <- length(assumed) - length(shown)
-  sprintf(
-    paste0("**Concentration unit:** no unit is stored with the data for %d of the %d drugs (%s%s). Their ",
-           "concentrations are assumed to be in %s, and the plots label them so. The unit source columns of the ",
-           "tables mark them as `assumed`. `gDRutils::set_drug_units()` stores a unit with the data.\n"),
-    length(assumed), data.table::uniqueN(found$drug), toString(.escape_md_text(shown)),
-    if (more > 0L) sprintf(" and %d more", more) else "",
-    gDRutils::format_unit(gDRutils::get_default_concentration_unit())
-  )
+  drugs <- lapply(found, function(f) unique(f$drug))
+  # "3 of the 8 drugs (a, b, c and 2 more)": the number of drugs and the first five names
+  describe <- function(assumed, drugs) {
+    more <- length(assumed) - 5L
+    sprintf("%d of the %d drugs (%s%s)", length(assumed), length(drugs),
+            toString(.escape_md_text(utils::head(assumed, 5L))),
+            if (more > 0L) sprintf(" and %d more", more) else "")
+  }
+  assumed_text <- sprintf(paste0("Their concentrations are assumed to be in %s, and the plots label them so. The unit ",
+                                 "source columns of the tables mark them as `assumed`. `gDRutils::set_drug_units()` ",
+                                 "stores a unit with the data.\n"),
+                          gDRutils::format_unit(gDRutils::get_default_concentration_unit()))
+  all_assumed <- all(vapply(names(found), function(e) setequal(assumed[[e]], drugs[[e]]), logical(1)))
+  if (length(found) == 1L || all_assumed) {
+    return(paste0("**Concentration unit:** no unit is stored with the data for ",
+                  describe(sort(unique(unlist(assumed))), unique(unlist(drugs))), ". ", assumed_text))
+  }
+  listed <- names(assumed)[lengths(assumed) > 0L]
+  items <- vapply(listed, function(e) sprintf("* %s: %s", .escape_md_text(e), describe(assumed[[e]], drugs[[e]])),
+                  character(1))
+  paste0("**Concentration unit:** the experiments below have drugs for which no unit is stored with the data:\n\n",
+         paste(items, collapse = "\n"), "\n\n", assumed_text)
 }
