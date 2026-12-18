@@ -122,7 +122,12 @@ produce part of the input:
 
 A `.tsv` template is one tab-separated table with a row per well: `WellRow`,
 `WellColumn`, `Gnumber` and `Concentration`, plus `Gnumber_2` and
-`Concentration_2` for a second drug. A comma-separated `.csv` is not read as a
+`Concentration_2` for a second drug. The optional columns `Unit` and `Unit_2`
+give the concentration unit of `Gnumber` and `Gnumber_2` in each well, one value
+per drug, for example `nM`. The processed object then stores the unit of each drug
+and `gDRutils::get_drug_units()` reports it as declared; a value that is not a
+known unit stops the import. Without these columns the unit is assumed to be `uM`,
+and `get_drug_units()` warns of it. A comma-separated `.csv` is not read as a
 template.
 
 ## Optional parameters
