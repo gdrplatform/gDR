@@ -1,3 +1,6 @@
+## gDR 1.13.21 - 2026-12-18
+* add validate_gdr_input() to the bench import of run_report() and import_data(), with validate_input to skip it
+
 ## gDR 1.13.20 - 2026-12-17
 * fix the skills to name three experiment types, with co-dilution as a layout inside combination
 * change the processing skill to take .tsv treatment templates and to need gDRcore 1.13.33

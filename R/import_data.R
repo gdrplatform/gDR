@@ -19,6 +19,10 @@
 #'   \item PRISM level 5 or 6: \code{gDRimport::convert_LEVEL5_prism_to_gDR_input()} or
 #'     \code{convert_LEVEL6_prism_to_gDR_input()}, then \code{gDRcore::cleanup_metadata()}.
 #' }
+#' Bench input given as file paths is first checked with
+#' \code{gDRimport::validate_gdr_input()}: a FAIL stops the import with the findings,
+#' WARN and INFO findings are reported as messages.
+#'
 #' Then, with \code{annotate = TRUE}, drugs and cell lines are annotated with
 #' \code{gDRcore::annotate_dt_with_drug()} and \code{annotate_dt_with_cell_line()}, from
 #' the annotation given or, without it, from the annotation the data already carries.
@@ -44,6 +48,8 @@
 #' @param annotate logical, whether to run the annotation pass. Default \code{TRUE}.
 #' @param annotation_dir optional directory in which to write the annotation used, as
 #'   \code{drug_annotation.csv} and \code{cell_line_annotation.csv}.
+#' @param validate_input logical, whether to check bench input with
+#'   \code{gDRimport::validate_gdr_input()} before loading it. Default \code{TRUE}.
 #'
 #' @examples
 #' td <- get_test_data()
@@ -67,9 +73,11 @@ import_data <- function(manifest_file = NULL,
                         cell_line_data_path = NULL,
                         treatment_data_path = NULL,
                         annotate = TRUE,
-                        annotation_dir = NULL) {
+                        annotation_dir = NULL,
+                        validate_input = TRUE) {
   checkmate::assert_string(instrument, null.ok = TRUE)
   checkmate::assert_flag(annotate)
+  checkmate::assert_flag(validate_input)
   checkmate::assert_string(annotation_dir, null.ok = TRUE)
   cell_line_annotation <- .read_annotation(cell_line_annotation, "cell_line_annotation")
   drug_annotation <- .read_annotation(drug_annotation, "drug_annotation")
@@ -87,6 +95,9 @@ import_data <- function(manifest_file = NULL,
     bench = {
       if (is.null(instrument)) {
         instrument <- gDRimport::detect_file_format(results_file[1])
+      }
+      if (validate_input) {
+        .validate_bench_input(manifest_file, template_file, results_file, instrument)
       }
       loaded_data <- load_data(manifest_file = manifest_file,
                                df_template_files = template_file,
@@ -115,6 +126,37 @@ import_data <- function(manifest_file = NULL,
     dt <- .annotate_imported(dt, drug_annotation, cell_line_annotation, annotation_dir)
   }
   dt
+}
+
+
+# Stops on the FAIL findings of validate_gdr_input() and reports the WARN and INFO ones. Files
+# uploaded in the app come as tables of temporary paths and names, which the validator cannot
+# match against the manifest, so only input given as file paths is checked.
+#' @keywords internal
+.validate_bench_input <- function(manifest_file, template_file, results_file, instrument) {
+  if (!all(vapply(list(manifest_file, template_file, results_file), is.character, logical(1)))) {
+    return(invisible(NULL))
+  }
+  res <- gDRimport::validate_gdr_input(c(manifest_file, template_file, results_file),
+                                       type = "bench", instrument = instrument)
+  f <- res$findings
+  lines <- sprintf("%s %s: %s", f$severity, f$check, f$detail)
+  noted <- f$severity %in% c("WARN", "INFO")
+  if (any(noted)) {
+    message(paste(c("Input validation:", lines[noted]), collapse = "\n"))
+  }
+  # a check that errors may be a fault of the validator, so it warns and load_data() decides
+  internal <- f$severity == "FAIL" & f$check == "internal"
+  if (any(internal)) {
+    warning(paste(c("Input validation could not finish:", lines[internal]), collapse = "\n"), call. = FALSE)
+  }
+  failed <- f$severity == "FAIL" & !internal
+  if (any(failed)) {
+    stop(paste(c("The input failed validation (gDRimport::validate_gdr_input()):", lines[failed],
+                 "Fix the input, or set validate_input = FALSE to import it unchecked."),
+               collapse = "\n"), call. = FALSE)
+  }
+  invisible(res)
 }
 
 

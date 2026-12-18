@@ -35,6 +35,7 @@ build_report_rmd(
   configuration_file_path = NULL,
   resume = FALSE,
   extra_render_params = list(),
+  validate_input = TRUE,
   on_resolve_inputs = NULL
 )
 }
@@ -174,6 +175,10 @@ pair matches in either order. The subset is written to
 out, and the analysis step lists the selections at its top. A run that publishes its results
 (step 4) takes no selection.
 Default is an empty list.}
+
+\item{validate_input}{Logical. Whether step 1 checks bench input with
+\code{gDRimport::validate_gdr_input()} before importing it: a FAIL stops the run, WARN and
+INFO findings are reported as messages. Default \code{TRUE}.}
 
 \item{on_resolve_inputs}{Function or NULL. Hook called before the data type is determined,
 used to resolve input paths from an external source. It receives \code{args} (the list of

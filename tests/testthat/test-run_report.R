@@ -158,6 +158,31 @@ test_that("run_report renders every requested step with all hooks left NULL", {
   expect_length(mockery::mock_args(mock_render), 3)
 })
 
+test_that("run_report hands validate_input to the data steps", {
+  dummy_out <- withr::local_tempdir()
+  template_dir <- .setup_dummy_templates()
+  withr::defer(unlink(template_dir, recursive = TRUE))
+  test_fn <- .stub_run_report_io(run_report, dummy_out, mockery::mock(TRUE, cycle = TRUE))
+  data_step <- mockery::mock(NULL, cycle = TRUE)
+  mockery::stub(test_fn, "run_report_data_step", data_step)
+
+  test_fn(manifest = "manifest.xlsx", output_dir = dummy_out, rmd_template_path = template_dir,
+          steps = 1:3, validate_input = FALSE)
+  mockery::expect_called(data_step, 3)
+  expect_false(mockery::mock_args(data_step)[[1]][[5]])
+})
+
+test_that("run_report_data_step passes validate_input to import_data", {
+  out <- withr::local_tempdir()
+  dir.create(file.path(out, "gDR_data"))
+  importer <- mockery::mock(data.table::data.table(x = 1))
+  local_mocked_bindings(import_data = importer)
+  plan <- list(data_type = "bench", args = list(manifest = "m.xlsx", treatment = "t.xlsx", raw_data = "r.xlsx"))
+
+  run_report_data_step(plan, "1-data_import.Rmd", out, validate_input = FALSE)
+  expect_false(mockery::mock_args(importer)[[1]][["validate_input"]])
+})
+
 test_that("run_report calls every hook once, in pipeline order", {
 
   dummy_out <- tempfile()

@@ -37,6 +37,7 @@ run_report(
   resume = FALSE,
   extra_render_params = list(),
   render_steps = steps,
+  validate_input = TRUE,
   on_resolve_inputs = NULL,
   on_start = NULL,
   on_before_render = NULL,
@@ -194,6 +195,10 @@ Default is an empty list.}
 what it wrote, so the files are the same for any \code{render_steps}. Steps 3 and 4 are
 reports and must be rendered. \code{integer(0)} with \code{steps = 1:2} processes the data
 without a report.}
+
+\item{validate_input}{Logical. Whether step 1 checks bench input with
+\code{gDRimport::validate_gdr_input()} before importing it: a FAIL stops the run, WARN and
+INFO findings are reported as messages. Default \code{TRUE}.}
 
 \item{on_resolve_inputs}{Function or NULL. Hook called before the data type is determined,
 used to resolve input paths from an external source. It receives \code{args} (the list of

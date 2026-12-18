@@ -17,7 +17,8 @@ import_data(
   cell_line_data_path = NULL,
   treatment_data_path = NULL,
   annotate = TRUE,
-  annotation_dir = NULL
+  annotation_dir = NULL,
+  validate_input = TRUE
 )
 }
 \arguments{
@@ -52,6 +53,9 @@ and treatment files.}
 
 \item{annotation_dir}{optional directory in which to write the annotation used, as
 \code{drug_annotation.csv} and \code{cell_line_annotation.csv}.}
+
+\item{validate_input}{logical, whether to check bench input with
+\code{gDRimport::validate_gdr_input()} before loading it. Default \code{TRUE}.}
 }
 \value{
 a \code{data.table}, carrying the import record of gDRimport in its
@@ -78,6 +82,10 @@ annotates from \code{cell_line_annotation} and \code{drug_annotation} when given
 \item PRISM level 5 or 6: \code{gDRimport::convert_LEVEL5_prism_to_gDR_input()} or
 \code{convert_LEVEL6_prism_to_gDR_input()}, then \code{gDRcore::cleanup_metadata()}.
 }
+Bench input given as file paths is first checked with
+\code{gDRimport::validate_gdr_input()}: a FAIL stops the import with the findings,
+WARN and INFO findings are reported as messages.
+
 Then, with \code{annotate = TRUE}, drugs and cell lines are annotated with
 \code{gDRcore::annotate_dt_with_drug()} and \code{annotate_dt_with_cell_line()}, from
 the annotation given or, without it, from the annotation the data already carries.
