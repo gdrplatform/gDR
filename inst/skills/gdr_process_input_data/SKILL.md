@@ -117,8 +117,13 @@ produce part of the input:
 |---|---|---|
 | `project_name` | string | Label for the output folder `gDR_processing_<project_name>`. Non-empty, no whitespace or path separators |
 | `manifest_file` | string (path) | One manifest file, `.xlsx` or `.tsv` |
-| `template_files` | character vector | One or more treatment templates, `.xlsx` |
+| `template_files` | character vector | One or more treatment templates, `.xlsx` or `.tsv` |
 | `results_files` | character vector | One or more raw plate files, `.xlsx`, `.tsv` or `.csv` |
+
+A `.tsv` template is one tab-separated table with a row per well: `WellRow`,
+`WellColumn`, `Gnumber` and `Concentration`, plus `Gnumber_2` and
+`Concentration_2` for a second drug. A comma-separated `.csv` is not read as a
+template.
 
 ## Optional parameters
 
@@ -149,11 +154,15 @@ the load to finish.
    explicit answer before proceeding.
 
 3. **Do not assume which experiment types are present.** The data decides.
-   gDR supports **four** (`single-agent`, `combination`, `co-dilution` and
-   `time-course`; see `gDRutils::get_supported_experiments()`), and a screen
-   may hold any combination of them. The script runs
-   `gDRcore::runDrugResponseProcessingPipeline()`, which handles whichever are
-   found; report what it identified and not what was expected. The script
+   gDR identifies **three** (`single-agent`, `combination` and `time-course`),
+   and a screen may hold any combination of them. Co-dilution and co-treatment
+   pairs are layouts inside `combination`: `gDRutils::get_combo_layout()` labels
+   each drug pair `matrix`, `cotreatment` or `codilution`, and the processed
+   object has no experiment of its own for them.
+   `gDRutils::get_supported_experiments()` also lists the legacy name
+   `co-dilution`, which only keeps objects of older releases valid. The script
+   runs `gDRcore::runDrugResponseProcessingPipeline()`, which handles whichever
+   are found; report what it identified and not what was expected. The script
    covers single-agent and combination experiments only: an MAE that holds
    only a time-course experiment stops with
    `MAE contains no supported experiment(s)`. Time courses go through

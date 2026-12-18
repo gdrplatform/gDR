@@ -1,3 +1,7 @@
+## gDR 1.13.20 - 2026-12-17
+* fix the skills to name three experiment types, with co-dilution as a layout inside combination
+* change the processing skill to take .tsv treatment templates and to need gDRcore 1.13.33
+
 ## gDR 1.13.19 - 2026-12-17
 * make the report plots take the unit of each drug from the unit columns of the tables; needs gDRplots 1.1.10
 * add the unit columns to the saved tables and a note on assumed units to the processing and analysis reports

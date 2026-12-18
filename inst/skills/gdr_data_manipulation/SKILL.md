@@ -246,11 +246,13 @@ the load to finish.
     run at different durations doubles the row count without adding a drug.
     Give both numbers, or a correct merge looks like duplication.
 
-11. **Iterate experiments by name, never by position.** gDR has four experiment
-    types (`single-agent`, `combination`, `co-dilution` and `time-course`), and a
-    dataset carries whichever it has. Indexing by position (`mae[[1]]`) errors
-    on a single-agent-only dataset and silently skips the third experiment of
-    one that has three. Always
+11. **Iterate experiments by name, never by position.** gDR has three experiment
+    types (`single-agent`, `combination` and `time-course`), and a dataset
+    carries whichever it has. Co-dilution and co-treatment pairs are layouts of
+    drug pairs inside `combination`, not experiments of their own; an object of
+    an older release can still hold a `co-dilution` experiment. Indexing by
+    position (`mae[[1]]`) errors on a single-agent-only dataset and silently
+    skips the third experiment of one that has three. Always
     `for (e in names(MultiAssayExperiment::experiments(mae)))`.
 
     **Not `names(mae)`.** With the package loaded but not attached, as in
