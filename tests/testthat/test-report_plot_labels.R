@@ -72,6 +72,12 @@
   trimws(knitr::knit(text = text, envir = env, quiet = TRUE))
 }
 
+# The error that gDRplots raises for a group of drawn concentrations in more than one unit, with the class that
+# its documentation promises. `extra` classes come first, as in the class of a subclass.
+.mixed_units_error <- function(message, extra = character(0)) {
+  structure(class = c(extra, "gDRplots_mixed_units", "error", "condition"), list(message = message, call = NULL))
+}
+
 # The environment of the co-dilution section of the analysis report after its chunks that make the tables and
 # draw the curves, for the synthetic co-dilution data with the units `unit` and `by_drug`.
 .codilution_env <- function(unit = "uM", by_drug = NULL) {
@@ -81,14 +87,16 @@
                c("split_assay", "prepare_data_combo", "codilution_prepare", "codilution_curves_viz"))
 }
 
-# The same for the co-treatment section. The function that draws a pair stops for the diluted drugs `stop_for`.
-.cotreatment_env <- function(stop_for = character(0)) {
+# The same for the co-treatment section. The function that draws a pair stops for the diluted drugs `stop_for`,
+# with the mixed-unit error of gDRplots, or with a plain error when `plain` is TRUE.
+.cotreatment_env <- function(stop_for = character(0), plain = FALSE) {
   env <- new.env(parent = globalenv())
   env$mae <- .mae_with_units("combo_2dose_nonoise", gDRutils::get_supported_experiments("combo"),
                              by_drug = c(G00026 = "nM"))
   env$plot_dose_response_combo_series <- function(dt_metrics, dt_average, drug1_name, drug2_name, ...) {
     if (drug1_name %in% stop_for) {
-      stop("the plot stops for ", drug1_name)
+      msg <- paste("the plot stops for", drug1_name)
+      stop(if (plain) simpleError(msg) else .mixed_units_error(msg))
     }
     gDRplots::plot_dose_response_combo_series(dt_metrics, dt_average, drug1_name, drug2_name, ...)
   }
@@ -111,29 +119,34 @@ test_that(".assert_plots_labels stops for a gDRplots that is not installed or ol
   }
 
   # an older version stops, with the floor and the installed version in the message; the numbers are compared
-  # as versions, so 1.1.9 is older than 1.1.10
-  expect_error(check_with("1.1.9")("1.1.10"), "needs gDRplots 1.1.10 or later; the installed version is 1.1.9[.]")
-  expect_error(check_with("1.1.9")("1.1.10"), "Install a newer version from https://github.com/gdrplatform/gDRplots")
-  expect_error(check_with("0.9.0")("1.1.10"), "installed version is 0.9.0")
+  # as versions, so 1.1.9 is older than 1.1.11
+  expect_error(check_with("1.1.9")("1.1.11"), "needs gDRplots 1.1.11 or later; the installed version is 1.1.9[.]")
+  expect_error(check_with("1.1.9")("1.1.11"), "Install a newer version from https://github.com/gdrplatform/gDRplots")
+  expect_error(check_with("0.9.0")("1.1.11"), "installed version is 0.9.0")
+  # the last version without the class of the mixed-unit error is older than the floor
+  expect_error(check_with("1.1.10")("1.1.11"), "the installed version is 1.1.10[.]")
 
   # the floor and later versions pass
-  expect_true(check_with("1.1.10")("1.1.10"))
-  expect_true(check_with("1.2.0")("1.1.10"))
-  expect_true(check_with("2.0.0")("1.1.10"))
-  expect_invisible(check_with("1.2.0")("1.1.10"))
+  expect_true(check_with("1.1.11")("1.1.11"))
+  expect_true(check_with("1.2.0")("1.1.11"))
+  expect_true(check_with("2.0.0")("1.1.11"))
+  expect_invisible(check_with("1.2.0")("1.1.11"))
 
   # no gDRplots at all
-  expect_error(check_with(NULL)("1.1.10"), "needs gDRplots 1.1.10 or later, and gDRplots is not installed[.]")
-  expect_error(check_with(NULL)("1.1.10"), "Install it from https://github.com/gdrplatform/gDRplots")
+  expect_error(check_with(NULL)("1.1.11"), "needs gDRplots 1.1.11 or later, and gDRplots is not installed[.]")
+  expect_error(check_with(NULL)("1.1.11"), "Install it from https://github.com/gdrplatform/gDRplots")
 
   # the floor of the templates is the default
   min_version <- gDR:::.GDRPLOTS_MIN_VERSION
+  # the report catches the class of the mixed-unit error, which gDRplots raises from 1.1.11
+  expect_true(package_version(min_version) >= "1.1.11")
+  expect_error(check_with("1.1.10")(), "needs gDRplots 1.1.11 or later; the installed version is 1.1.10[.]")
   expect_true(check_with(min_version)())
   expect_error(check_with("0.0.1")(), sprintf("needs gDRplots %s or later; the installed", min_version), fixed = TRUE)
 
   # the argument of the check
   expect_error(gDR:::.assert_plots_labels(1), "string")
-  expect_error(gDR:::.assert_plots_labels(c("1.1.10", "1.1.11")), "length 1")
+  expect_error(gDR:::.assert_plots_labels(c("1.1.11", "1.1.12")), "length 1")
 })
 
 test_that(".assert_plots_labels accepts the gDRplots that the templates are written for", {
@@ -154,10 +167,11 @@ test_that("each report template that attaches gDRplots checks its version first"
   }
 })
 
-test_that(".plot_pairs draws every pair and leaves out the pairs that stop with an error", {
+test_that(".plot_pairs draws every pair and leaves out the pairs that stop with the mixed-unit error", {
+  msg <- "the concentrations are in more than one unit"
   draw <- function(k) {
     if (k == 2L) {
-      stop("the concentrations are in more than one unit")
+      stop(.mixed_units_error(msg))
     }
     if (k == 3L) {
       return(NULL)
@@ -167,7 +181,14 @@ test_that(".plot_pairs draws every pair and leaves out the pairs that stop with 
   res <- gDR:::.plot_pairs(c("a x b", "c x d", "e x f", "g x h"), draw)
   expect_identical(res$plots, list(`a x b` = "plot 1", `g x h` = "plot 4"))
   # the reason is kept for the pair that stopped; the pair with nothing to draw has none
-  expect_identical(res$skipped, c(`c x d` = "the concentrations are in more than one unit"))
+  expect_identical(res$skipped, c(`c x d` = msg))
+
+  # an error of a class that inherits from the mixed-unit error is left out in the same way
+  sub <- gDR:::.plot_pairs(c("a", "b"), function(k) {
+    if (k == 1L) stop(.mixed_units_error(msg, extra = "a_subclass")) else "plot"
+  })
+  expect_identical(sub$skipped, c(a = msg))
+  expect_identical(sub$plots, list(b = "plot"))
 
   # a warning is not caught
   expect_warning(gDR:::.plot_pairs("a x b", function(k) {
@@ -182,6 +203,51 @@ test_that(".plot_pairs draws every pair and leaves out the pairs that stop with 
   expect_error(gDR:::.plot_pairs("a", "not a function"), "function")
 })
 
+test_that(".plot_pairs lets every other error stop the report", {
+  # a plain error, as a fault of a plot function raises it, is not left out of the report
+  expect_error(gDR:::.plot_pairs(c("a x b", "c x d"), function(k) if (k == 2L) stop("boom") else "plot"),
+               "boom", fixed = TRUE)
+  expect_error(gDR:::.plot_pairs("a x b", function(k) stop("boom")), "boom", fixed = TRUE)
+  # so is an error with a class of its own, and an error whose class only resembles the mixed-unit one
+  expect_error(gDR:::.plot_pairs("a x b", function(k) stop(errorCondition("boom", class = "another_class"))),
+               class = "another_class")
+  expect_error(gDR:::.plot_pairs("a x b", function(k) stop(errorCondition("boom", class = "gDRplots_mixed_unit"))),
+               class = "gDRplots_mixed_unit")
+  # a condition of the class that is not an error is not an error of the draw function: it is signalled only
+  expect_no_error(gDR:::.plot_pairs("a x b", function(k) {
+    withCallingHandlers(
+      {
+        warning(structure(class = c("gDRplots_mixed_units", "warning", "condition"),
+                          list(message = "a warning of that class", call = NULL)))
+        "plot"
+      },
+      warning = function(w) invokeRestart("muffleWarning")
+    )
+  }))
+})
+
+test_that(".plot_pairs leaves out the pairs with two units and stops at a pair with another error", {
+  msg <- "the concentrations are in more than one unit"
+  labels <- c("a x b", "c x d", "e x f", "g x h")
+  draw_with <- function(failure) {
+    function(k) {
+      if (k == 1L) {
+        stop(.mixed_units_error(msg))
+      }
+      if (k == 3L) {
+        stop(failure)
+      }
+      paste("plot", k)
+    }
+  }
+  # a pair with two units and a pair with another error: the report stops, with the message of the other error
+  expect_error(gDR:::.plot_pairs(labels, draw_with(simpleError("boom"))), "boom", fixed = TRUE)
+  # the same pairs when the second failure is also a mixed-unit one: both are named
+  both <- gDR:::.plot_pairs(labels, draw_with(.mixed_units_error("two units again")))
+  expect_identical(both$skipped, c(`a x b` = msg, `e x f` = "two units again"))
+  expect_identical(both$plots, list(`c x d` = "plot 2", `g x h` = "plot 4"))
+})
+
 test_that(".skipped_pairs_note names the pairs that were left out and the reason", {
   expect_identical(gDR:::.skipped_pairs_note(character(0), "co-dilution curves"), "")
 
@@ -191,6 +257,14 @@ test_that(".skipped_pairs_note names the pairs that were left out and the reason
   expect_match(note, paste0("\n\n\\* drug_004 \\+ drug_021 \\(1:1\\): ",
                             "units &#39;a&#39; and &#60;b&#62; in &#96;one&#96; curve\n"))
   expect_match(note, "\n\\* x x y: another reason\n$")
+
+  # the note of a pair that .plot_pairs left out
+  res <- gDR:::.plot_pairs(c("drug_004 + drug_021 (1:1)", "drug_001 + drug_002 (1:1)"), function(k) {
+    if (k == 1L) stop(.mixed_units_error("units (nM, uM)")) else "plot"
+  })
+  expect_identical(gDR:::.skipped_pairs_note(res$skipped, "co-dilution curves"), paste0(
+    "**Not drawn:** the co-dilution curves of the following pairs are left out, because the plot function ",
+    "stopped:\n\n* drug_004 + drug_021 (1:1): units (nM, uM)\n"))
 
   expect_error(gDR:::.skipped_pairs_note(c("reason without a pair"), "curves"), "names")
   expect_error(gDR:::.skipped_pairs_note(skipped, c("a", "b")), "length 1")
@@ -295,6 +369,8 @@ test_that("a co-dilution pair with two units is left out with its units and the 
                                               cell_lines, layout = "codilution", ratio = 1,
                                               normalization_type = "RV", experiment_type = combo_name)
   }
+  # gDRplots raises the mixed-unit stop with the class that .plot_pairs catches
+  expect_error(draw(1L), class = "gDRplots_mixed_units")
   res <- gDR:::.plot_pairs(c("mixed pair", "same pair"), draw)
 
   expect_identical(names(res$plots), "same pair")
@@ -305,6 +381,15 @@ test_that("a co-dilution pair with two units is left out with its units and the 
   note <- gDR:::.skipped_pairs_note(res$skipped, "co-dilution curves")
   expect_match(note, "* mixed pair: ", fixed = TRUE)
   expect_match(note, "convert_concentration()", fixed = TRUE)
+
+  # an error of the plot function that is not the mixed-unit one is not left out
+  expect_error(
+    gDR:::.plot_pairs("mixed pair", function(k) {
+      gDRplots::plot_dose_response_combo_series("not a table", tables$same$Averaged, "drug_004", "drug_021",
+                                                cell_lines, layout = "codilution", ratio = 1,
+                                                normalization_type = "RV", experiment_type = combo_name)
+    })
+  )
 })
 
 test_that("the analysis report draws the single-agent curves with the units of its tables", {
@@ -459,7 +544,7 @@ test_that("the co-dilution curves of the analysis report leave out a pair with t
   expect_identical(.knit_tab(none, file, "codilution_curves_tab_GR"), "")
 })
 
-test_that("the co-treatment curves of the analysis report leave out a pair that cannot be drawn and name it", {
+test_that("the co-treatment curves of the analysis report leave out a pair with two units and stop at another error", {
   testthat::skip_if_not_installed("gDRplots", minimum_version = gDR:::.GDRPLOTS_MIN_VERSION)
   file <- "3-analysis.Rmd"
 
@@ -470,7 +555,7 @@ test_that("the co-treatment curves of the analysis report leave out a pair that 
   expect_identical(drawn$ls_cotrt_curv_RV[[1]][[1]][["labels"]][["y"]], "Relative Viability")
   expect_identical(drawn$ls_cotrt_curv_GR[[1]][[1]][["labels"]][["y"]], "GR value")
 
-  # the plot of one pair stops: the pair is named with the message, the others are drawn
+  # the plot of one pair stops with the mixed-unit error: the pair is named with the message, the others are drawn
   one <- .cotreatment_env(stop_for = "drug_003")
   expect_length(one$ls_cotrt_curv_RV, 2L)
   expect_length(one$ls_cotrt_curv_GR, 2L)
@@ -478,6 +563,9 @@ test_that("the co-treatment curves of the analysis report leave out a pair that 
   expect_match(note, "^\\*\\*Not drawn:\\*\\* the co-treatment curves of the following pairs are left out")
   expect_match(note, "\n* drug_003 x drug_026: the plot stops for drug_003", fixed = TRUE)
   expect_false(grepl("drug_002", note, fixed = TRUE))
+
+  # the plot of one pair stops with another error: the report stops
+  expect_error(.cotreatment_env(stop_for = "drug_003", plain = TRUE), "the plot stops for drug_003", fixed = TRUE)
 
   # no pair can be drawn: the tabs of the section are empty
   none <- .cotreatment_env(stop_for = c("drug_002", "drug_003", "drug_004"))

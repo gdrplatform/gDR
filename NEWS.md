@@ -1,3 +1,8 @@
+## gDR 1.13.21 - 2026-12-17
+* fix the report to skip a drug pair only when its plot stops because of mixed units; every other error fails the render
+* use the condition class gDRplots_mixed_units of that error to tell the case apart
+* change the lowest gDRplots version of the report and of the skills to 1.1.11, which raises that class
+
 ## gDR 1.13.20 - 2026-12-17
 * fix the skills to name three experiment types, with co-dilution as a layout inside combination
 * change the processing skill to take .tsv treatment templates and to need gDRcore 1.13.33

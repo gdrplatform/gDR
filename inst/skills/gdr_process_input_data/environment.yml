@@ -5,7 +5,7 @@ r_packages:
   gDRimport: ">=1.13.3"  # validate_gdr_input(), import_D300()
   gDRcore: ">=1.13.33"   # processing pipeline and annotation; merge_data() joins .tsv templates
   gDRutils: ">=1.13.35"  # validate_SE(data_type = ) applies the rules of each experiment type; unit columns
-  gDRplots: ">=1.1.10"   # required by report pages 1 and 2; not a dependency of gDR; page 2 reads the unit columns
+  gDRplots: ">=1.1.11"   # required by report pages 1 and 2; not a dependency of gDR; page 2 reads the unit columns
   data.table: ""
   MultiAssayExperiment: ""
   BiocStyle: ""          # required by the report pages
