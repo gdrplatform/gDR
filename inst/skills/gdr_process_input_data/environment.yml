@@ -1,9 +1,9 @@
 # R packages this skill needs. ">=1.2.3" is the lowest version that works; "" is any version.
 # This file is the only place the requirements are written down.
 r_packages:
-  gDR: ">=1.13.19"       # run_report(); report page 2 reads the unit columns
-  gDRimport: ">=1.13.3"  # validate_gdr_input(), import_D300()
-  gDRcore: ">=1.13.33"   # processing pipeline and annotation; merge_data() joins .tsv templates
+  gDR: ">=1.13.22"       # run_report() keeps the Unit columns of a template; report page 2 reads the unit columns
+  gDRimport: ">=1.13.6"  # validate_gdr_input(), import_D300(); load_data() returns the units of the Unit columns
+  gDRcore: ">=1.13.33"   # processing pipeline and annotation; merge_data() joins .tsv templates; set_import_units()
   gDRutils: ">=1.13.35"  # validate_SE(data_type = ) applies the rules of each experiment type; unit columns
   gDRplots: ">=1.1.11"   # required by report pages 1 and 2; not a dependency of gDR; page 2 reads the unit columns
   data.table: ""

@@ -55,7 +55,7 @@ and treatment files.}
 }
 \value{
 a \code{data.table}, carrying the import record of gDRimport in its
-\code{gDR_import} attribute.
+\code{gDR_import} attribute, with the element \code{units} when the input declares a unit.
 }
 \description{
 The one import of the gDR report and of every other caller: it reads any of the
@@ -73,11 +73,18 @@ raw files.
 \itemize{
 \item bench: \code{gDRimport::load_data()} and \code{gDRcore::merge_data()}, which
 annotates from \code{cell_line_annotation} and \code{drug_annotation} when given.
-\item long table: \code{gDRimport::load_long_table()}, then
-\code{gDRcore::cleanup_metadata()}.
+\item long table: \code{gDRimport::load_long_table()} and
+\code{gDRimport::resolve_concentration_units()}, then \code{gDRcore::cleanup_metadata()}.
 \item PRISM level 5 or 6: \code{gDRimport::convert_LEVEL5_prism_to_gDR_input()} or
 \code{convert_LEVEL6_prism_to_gDR_input()}, then \code{gDRcore::cleanup_metadata()}.
 }
+The concentration unit that the input declares is carried into the import record with
+\code{gDRcore::set_import_units()}: the columns \code{Unit} and \code{Unit_2} of the
+templates (or of the long table) or the column \code{Unit} of the manifest give the unit of
+each drug, and \code{gDRcore::runDrugResponseProcessingPipeline()} stores it in each
+experiment. A table whose input declares no unit carries no unit record, and
+\code{gDRutils::get_drug_units()} reads its concentrations as uM, assumed, with a warning.
+PRISM data carries no unit record.
 Then, with \code{annotate = TRUE}, drugs and cell lines are annotated with
 \code{gDRcore::annotate_dt_with_drug()} and \code{annotate_dt_with_cell_line()}, from
 the annotation given or, without it, from the annotation the data already carries.
