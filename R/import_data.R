@@ -14,11 +14,18 @@
 #' \itemize{
 #'   \item bench: \code{gDRimport::load_data()} and \code{gDRcore::merge_data()}, which
 #'     annotates from \code{cell_line_annotation} and \code{drug_annotation} when given.
-#'   \item long table: \code{gDRimport::load_long_table()}, then
-#'     \code{gDRcore::cleanup_metadata()}.
+#'   \item long table: \code{gDRimport::load_long_table()} and
+#'     \code{gDRimport::resolve_concentration_units()}, then \code{gDRcore::cleanup_metadata()}.
 #'   \item PRISM level 5 or 6: \code{gDRimport::convert_LEVEL5_prism_to_gDR_input()} or
 #'     \code{convert_LEVEL6_prism_to_gDR_input()}, then \code{gDRcore::cleanup_metadata()}.
 #' }
+#' The concentration unit that the input declares is carried into the import record with
+#' \code{gDRcore::set_import_units()}: the columns \code{Unit} and \code{Unit_2} of the
+#' templates (or of the long table) or the column \code{Unit} of the manifest give the unit of
+#' each drug, and \code{gDRcore::runDrugResponseProcessingPipeline()} stores it in each
+#' experiment. A table whose input declares no unit carries no unit record, and
+#' \code{gDRutils::get_drug_units()} reads its concentrations as uM, assumed, with a warning.
+#' PRISM data carries no unit record.
 #' Then, with \code{annotate = TRUE}, drugs and cell lines are annotated with
 #' \code{gDRcore::annotate_dt_with_drug()} and \code{annotate_dt_with_cell_line()}, from
 #' the annotation given or, without it, from the annotation the data already carries.
@@ -50,7 +57,7 @@
 #' i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #'
 #' @return a \code{data.table}, carrying the import record of gDRimport in its
-#'   \code{gDR_import} attribute.
+#'   \code{gDR_import} attribute, with the element \code{units} when the input declares a unit.
 #'
 #' @keywords import
 #' @export
@@ -92,13 +99,19 @@ import_data <- function(manifest_file = NULL,
                                df_template_files = template_file,
                                results_file = results_file,
                                instrument = instrument)
-      merge_data(manifest = loaded_data$manifest,
-                 treatments = loaded_data$treatments,
-                 data = loaded_data$data,
-                 cell_line_annotation = cell_line_annotation,
-                 drug_annotation = drug_annotation)
+      merged <- merge_data(manifest = loaded_data$manifest,
+                           treatments = loaded_data$treatments,
+                           data = loaded_data$data,
+                           cell_line_annotation = cell_line_annotation,
+                           drug_annotation = drug_annotation)
+      .carry_units(merged, loaded_data$units)
     },
-    long_table = .cleanup_keeping_record(gDRimport::load_long_table(long_table)),
+    long_table = {
+      resolved <- gDRimport::resolve_concentration_units(
+        long_table = gDRimport::load_long_table(long_table, keep_units = TRUE)
+      )
+      .carry_units(.cleanup_keeping_record(resolved$long_table), resolved$units)
+    },
     prism_5 = .cleanup_keeping_record(gDRimport::convert_LEVEL5_prism_to_gDR_input(
       prism_data_path = prism_data_path, meta_data_path = meta_data_path
     )),
@@ -130,6 +143,17 @@ import_data <- function(manifest_file = NULL,
   checkmate::assert_string(x, .var.name = what)
   checkmate::assert_file_exists(x, .var.name = what)
   data.table::fread(x)
+}
+
+
+# The units of an import go into its record only when the input declares one: a table whose units
+# are all assumed carries none, as one that was imported without units does.
+#' @keywords internal
+.carry_units <- function(dt, units) {
+  if (is.null(units) || !any(units[["source"]] != "assumed")) {
+    return(dt)
+  }
+  gDRcore::set_import_units(dt, units)
 }
 
 

@@ -23,8 +23,8 @@ Description: Package is a part of the gDR suite. It reexports functions from oth
 License: Artistic-2.0
 Depends:
     R (>= 4.2),
-    gDRcore (>= 1.13.3),
-    gDRimport (>= 1.11.17),
+    gDRcore (>= 1.13.32),
+    gDRimport (>= 1.13.6),
     gDRutils (>= 1.13.35)
 Imports:
     BumpyMatrix,
