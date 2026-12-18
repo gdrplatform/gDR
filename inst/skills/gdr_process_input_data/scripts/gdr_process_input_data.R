@@ -32,7 +32,7 @@ project_name <- ""
 # that names a different cause.
 #
 #   manifest_file  : one manifest file        (.xlsx or .tsv)
-#   template_files : treatment templates      (.xlsx), one or more
+#   template_files : treatment templates      (.xlsx or .tsv), one or more
 #   results_files  : raw plate readings       (.xlsx, .tsv or .csv), one or more
 #
 # gDR::run_report() copies all of them into the run folder's raw_data/, so the
@@ -98,7 +98,7 @@ combo_name <- get_supported_experiments("combo")
 # File extensions the gDR importer accepts, per role.
 .gdr_valid_ext <- list(
   manifest = c("xlsx", "tsv"),
-  template = c("xlsx"),
+  template = c("xlsx", "tsv"),
   raw      = c("xlsx", "tsv", "csv")
 )
 
