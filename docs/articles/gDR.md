@@ -109,6 +109,8 @@ Exemplary data can be found here:
 ``` r
 library(gDR)
 #> Loading required package: gDRcore
+#> Warning: replacing previous import 'S4Arrays::makeNindexFromArrayViewport' by
+#> 'DelayedArray::makeNindexFromArrayViewport' when loading 'SummarizedExperiment'
 #> Loading required package: gDRimport
 #> Loading required package: gDRutils
 # get test data from gDRimport package
@@ -306,7 +308,7 @@ head(convert_se_assay_to_dt(se, "Metrics"))
 #> 6:      1             -0.823909          NA      -Inf        NA        NA
 #>           rss         p_value   x_0       x_inf               fit_type
 #>         <num>           <num> <num>       <num>                 <char>
-#> 1: 0.06111735 0.0055517820958     1 -0.76364406 DRC3pHillFitModelFixS0
+#> 1: 0.06111735 0.0055517820959     1 -0.76364407 DRC3pHillFitModelFixS0
 #> 2: 0.03159935 0.0001450862960     1  0.14499197 DRC3pHillFitModelFixS0
 #> 3: 0.03576754 0.0000003349268     1 -0.48824612 DRC3pHillFitModelFixS0
 #> 4: 0.04890734 0.0000024023028     1  0.04254419 DRC3pHillFitModelFixS0
@@ -372,8 +374,8 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.18      gDRutils_1.13.28 gDRimport_1.13.5
-#> [5] gDRcore_1.13.22  BiocStyle_2.43.0
+#> [1] kableExtra_1.4.1 gDR_1.13.22      gDRutils_1.13.35 gDRimport_1.13.6
+#> [5] gDRcore_1.13.33  BiocStyle_2.43.1
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] viridisLite_0.4.3           farver_2.1.2               
@@ -383,13 +385,13 @@ sessionInfo()
 #>  [9] survival_3.8-12             magrittr_2.0.5             
 #> [11] compiler_4.6.2              rlang_1.3.0                
 #> [13] sass_0.5.0                  drc_4.0-0                  
-#> [15] tools_4.6.2                 plotrix_3.8-14             
+#> [15] tools_4.6.2                 plotrix_3.8-16             
 #> [17] yaml_2.3.12                 data.table_1.18.6.1        
 #> [19] knitr_1.52                  lambda.r_1.2.6             
-#> [21] S4Arrays_1.15.3             DelayedArray_0.41.0        
+#> [21] S4Arrays_1.15.5             DelayedArray_0.41.0        
 #> [23] xml2_1.6.0                  RColorBrewer_1.1-3         
 #> [25] multcomp_1.4-32             abind_1.4-8                
-#> [27] BiocParallel_1.48.0.1       purrr_1.3.0                
+#> [27] BiocParallel_1.49.2         purrr_1.3.0                
 #> [29] BiocGenerics_0.61.1         desc_1.4.3                 
 #> [31] R.oo_1.27.1                 grid_4.6.2                 
 #> [33] stats4_4.6.2                scales_1.4.0               
@@ -423,7 +425,7 @@ sessionInfo()
 #> [89] R.methodsS3_1.8.2           backports_1.5.1            
 #> [91] bslib_0.12.0                svglite_2.3.0              
 #> [93] SparseArray_1.15.0          checkmate_2.3.4            
-#> [95] xfun_0.63                   zoo_1.9-1                  
+#> [95] xfun_0.64                   zoo_1.9-1                  
 #> [97] fs_2.1.0                    MatrixGenerics_1.27.0      
 #> [99] pkgconfig_2.0.3
 ```

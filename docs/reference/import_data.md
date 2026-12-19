@@ -89,7 +89,8 @@ import_data(
 ## Value
 
 a `data.table`, carrying the import record of gDRimport in its
-`gDR_import` attribute.
+`gDR_import` attribute, with the element `units` when the input declares
+a unit.
 
 ## Details
 
@@ -108,7 +109,9 @@ from the manifest, templates and raw files.
   given.
 
 - long table:
-  [`gDRimport::load_long_table()`](https://gdrplatform.github.io/gDRimport/reference/load_long_table.html),
+  [`gDRimport::load_long_table()`](https://gdrplatform.github.io/gDRimport/reference/load_long_table.html)
+  and
+  [`gDRimport::resolve_concentration_units()`](https://gdrplatform.github.io/gDRimport/reference/resolve_concentration_units.html),
   then
   [`gDRcore::cleanup_metadata()`](https://gdrplatform.github.io/gDRcore/reference/cleanup_metadata.html).
 
@@ -117,7 +120,18 @@ from the manifest, templates and raw files.
   or `convert_LEVEL6_prism_to_gDR_input()`, then
   [`gDRcore::cleanup_metadata()`](https://gdrplatform.github.io/gDRcore/reference/cleanup_metadata.html).
 
-Then, with `annotate = TRUE`, drugs and cell lines are annotated with
+The concentration unit that the input declares is carried into the
+import record with
+[`gDRcore::set_import_units()`](https://gdrplatform.github.io/gDRcore/reference/import_units.html):
+the columns `Unit` and `Unit_2` of the templates (or of the long table)
+or the column `Unit` of the manifest give the unit of each drug, and
+[`gDRcore::runDrugResponseProcessingPipeline()`](https://gdrplatform.github.io/gDRcore/reference/runDrugResponseProcessingPipelineFxns.html)
+stores it in each experiment. A table whose input declares no unit
+carries no unit record, and
+[`gDRutils::get_drug_units()`](https://gdrplatform.github.io/gDRutils/reference/drug_units.html)
+reads its concentrations as uM, assumed, with a warning. PRISM data
+carries no unit record. Then, with `annotate = TRUE`, drugs and cell
+lines are annotated with
 [`gDRcore::annotate_dt_with_drug()`](https://gdrplatform.github.io/gDRcore/reference/annotate_dt_with_drug.html)
 and `annotate_dt_with_cell_line()`, from the annotation given or,
 without it, from the annotation the data already carries.
@@ -152,13 +166,13 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-16 16:17:18] Manifest loaded successfully
-#> INFO [2026-12-16 16:17:18] Reading Template_7daytreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-16 16:17:18] Reading Template_Untreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-16 16:17:18] Loading Template_7daytreated.xlsx
-#> INFO [2026-12-16 16:17:18] Loading Template_Untreated.xlsx
-#> INFO [2026-12-16 16:17:18] Templates loaded successfully!
-#> INFO [2026-12-16 16:17:18] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
+#> INFO [2026-12-19 15:36:27] Manifest loaded successfully
+#> INFO [2026-12-19 15:36:27] Reading Template_7daytreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-19 15:36:27] Reading Template_Untreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-19 15:36:27] Loading Template_7daytreated.xlsx
+#> INFO [2026-12-19 15:36:27] Loading Template_Untreated.xlsx
+#> INFO [2026-12-19 15:36:27] Templates loaded successfully!
+#> INFO [2026-12-19 15:36:27] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -185,14 +199,14 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-16 16:17:18] Plate 201904190a read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904190b read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904190c read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904190d read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904190e read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904190f read; 384 wells
-#> INFO [2026-12-16 16:17:18] File done
-#> INFO [2026-12-16 16:17:18] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
+#> INFO [2026-12-19 15:36:27] Plate 201904190a read; 384 wells
+#> INFO [2026-12-19 15:36:27] Plate 201904190b read; 384 wells
+#> INFO [2026-12-19 15:36:27] Plate 201904190c read; 384 wells
+#> INFO [2026-12-19 15:36:27] Plate 201904190d read; 384 wells
+#> INFO [2026-12-19 15:36:27] Plate 201904190e read; 384 wells
+#> INFO [2026-12-19 15:36:27] Plate 201904190f read; 384 wells
+#> INFO [2026-12-19 15:36:27] File done
+#> INFO [2026-12-19 15:36:27] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -219,17 +233,18 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-16 16:17:18] Plate 201904197a read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904197b read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904197c read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904197d read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904197e read; 384 wells
-#> INFO [2026-12-16 16:17:18] Plate 201904197f read; 384 wells
-#> INFO [2026-12-16 16:17:18] File done
-#> INFO [2026-12-16 16:17:18] Merging data
-#> INFO [2026-12-16 16:17:18] Merging the metadata (manifest and treatment files)
-#> WARN [2026-12-16 16:17:18] 4608 well loaded, 768 wells discarded for lack of annotation,
+#> INFO [2026-12-19 15:36:28] Plate 201904197a read; 384 wells
+#> INFO [2026-12-19 15:36:28] Plate 201904197b read; 384 wells
+#> INFO [2026-12-19 15:36:28] Plate 201904197c read; 384 wells
+#> INFO [2026-12-19 15:36:28] Plate 201904197d read; 384 wells
+#> INFO [2026-12-19 15:36:28] Plate 201904197e read; 384 wells
+#> INFO [2026-12-19 15:36:28] Plate 201904197f read; 384 wells
+#> INFO [2026-12-19 15:36:28] File done
+#> INFO [2026-12-19 15:36:28] Concentration units resolved for 3 drug(s)
+#> INFO [2026-12-19 15:36:28] Merging data
+#> INFO [2026-12-19 15:36:28] Merging the metadata (manifest and treatment files)
+#> WARN [2026-12-19 15:36:28] 4608 well loaded, 768 wells discarded for lack of annotation,
 #>     3840 data point selected
-#> INFO [2026-12-16 16:17:18] No annotation package: cell line identifiers are used as names, the other annotations are filled in
-#> INFO [2026-12-16 16:17:18] No annotation package: drug identifiers are used as names, the other annotations are filled in
+#> INFO [2026-12-19 15:36:28] No annotation package: cell line identifiers are used as names, the other annotations are filled in
+#> INFO [2026-12-19 15:36:28] No annotation package: drug identifiers are used as names, the other annotations are filled in
 ```

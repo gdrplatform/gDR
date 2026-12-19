@@ -365,7 +365,24 @@ and an unresolvable soft dependency breaks dependency resolution for
 everything that installs this package. Install it from
 <https://github.com/gdrplatform/gDRplots> before rendering the bundled
 templates, or point `rmd_template_path` at templates that do not need
-it.
+it. The bundled templates of the processing and analysis steps need
+gDRplots 1.1.11 or later: its plot functions read the unit of each drug
+from the unit columns of the tables and have the argument
+`experiment_type`, so that the plots label the concentration axes with
+the unit stored with the data and the response axes with the label of
+the normalization of the experiment type, and they raise the error of a
+drug pair with two units with the class `gDRplots_mixed_units`, which
+the analysis report catches to leave that pair out, while any other
+error stops the report. The templates check the installed version and
+stop with a message that names the version they need and the installed
+one when gDRplots is not installed or older.
+
+The tables of the analysis step, written as xlsx or csv files, carry the
+unit of each drug next to the concentrations: `Concentration_unit` and
+`Concentration_unit_source` for the first drug and
+`Concentration_2_unit` and `Concentration_2_unit_source` for the second
+drug of a combination. A drug without a stored unit is read in
+micromolar and marked `assumed`, and the reports say so.
 
 **By default, if the pipeline fails at any point, it will automatically
 clean up by removing the output directory it created for the run. This
