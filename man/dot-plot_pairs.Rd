@@ -14,14 +14,15 @@ to draw}
 }
 \value{
 list with \code{plots}, the named list of the plots that were drawn, and \code{skipped}, the named
-character vector with the error message of each pair that was left out
+character vector with the error message of each pair that was left out because of its units
 }
 \description{
-Calls \code{draw} once for each pair and collects the plots. A pair whose call stops with an error is left
-out and the message of the error is kept, so that the report names the pair and the reason instead of
-stopping at the first one. A co-dilution pair whose drugs are stored in two units cannot be drawn along one
-concentration axis and is such a pair; the message of gDRplots names the units and asks for a conversion with
-\code{gDRutils::convert_concentration()}. Warnings are not caught. A pair for which \code{draw} returns
-\code{NULL} has nothing to draw and is left out without a message.
+Calls \code{draw} once for each pair and collects the plots. A pair whose call stops with an error of class
+\code{gDRplots_mixed_units} is left out and the message of the error is kept, so that the report names the
+pair and the reason instead of stopping at the first one. gDRplots raises that error when the drugs of a pair
+are stored in two units, which cannot be drawn along one concentration axis; its message names the units and
+asks for a conversion with \code{gDRutils::convert_concentration()}. Any other error of \code{draw} is not
+caught and stops the report, as a fault of the plot function should. Warnings are not caught. A pair for which
+\code{draw} returns \code{NULL} has nothing to draw and is left out without a message.
 }
 \keyword{internal}

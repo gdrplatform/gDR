@@ -1,5 +1,15 @@
-## gDR 1.13.21 - 2026-12-18
+## gDR 1.13.23 - 2026-12-20
 * add validate_gdr_input() to the bench import of run_report() and import_data(), with validate_input to skip it
+
+## gDR 1.13.22 - 2026-12-18
+* fix `import_data()` dropping the units that a template or long table declares, so `run_report()` keeps them
+* change the processing skill to describe the Unit columns of a .tsv template
+* change DESCRIPTION to need gDRcore 1.13.32 and gDRimport 1.13.6
+
+## gDR 1.13.21 - 2026-12-17
+* fix the report to skip a drug pair only when its plot stops because of mixed units; every other error fails the render
+* use the condition class gDRplots_mixed_units of that error to tell the case apart
+* change the lowest gDRplots version of the report and of the skills to 1.1.11, which raises that class
 
 ## gDR 1.13.20 - 2026-12-17
 * fix the skills to name three experiment types, with co-dilution as a layout inside combination

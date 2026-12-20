@@ -5,9 +5,11 @@
 # This file holds the check of the gDRplots version, the note that tells a reader which units are assumed, and
 # the drawing of the plots of drug pairs, where a pair that cannot be drawn is named in the report.
 
-# The lowest version of gDRplots whose plot functions read the unit columns and have the argument
-# `experiment_type`. gDRplots is not a declared dependency (see run_report()), so the templates check it.
-.GDRPLOTS_MIN_VERSION <- "1.1.10"
+# The lowest version of gDRplots whose plot functions read the unit columns, have the argument
+# `experiment_type` and raise the error of a group with several units with the condition class
+# `gDRplots_mixed_units`, which .plot_pairs() catches. gDRplots is not a declared dependency (see run_report()),
+# so the templates check it.
+.GDRPLOTS_MIN_VERSION <- "1.1.11"
 
 #' Check that the installed gDRplots is new enough for the report templates
 #'
@@ -37,19 +39,20 @@
 
 #' Draw the plots of the drug pairs of a report, leaving out a pair that cannot be drawn
 #'
-#' Calls \code{draw} once for each pair and collects the plots. A pair whose call stops with an error is left
-#' out and the message of the error is kept, so that the report names the pair and the reason instead of
-#' stopping at the first one. A co-dilution pair whose drugs are stored in two units cannot be drawn along one
-#' concentration axis and is such a pair; the message of gDRplots names the units and asks for a conversion with
-#' \code{gDRutils::convert_concentration()}. Warnings are not caught. A pair for which \code{draw} returns
-#' \code{NULL} has nothing to draw and is left out without a message.
+#' Calls \code{draw} once for each pair and collects the plots. A pair whose call stops with an error of class
+#' \code{gDRplots_mixed_units} is left out and the message of the error is kept, so that the report names the
+#' pair and the reason instead of stopping at the first one. gDRplots raises that error when the drugs of a pair
+#' are stored in two units, which cannot be drawn along one concentration axis; its message names the units and
+#' asks for a conversion with \code{gDRutils::convert_concentration()}. Any other error of \code{draw} is not
+#' caught and stops the report, as a fault of the plot function should. Warnings are not caught. A pair for which
+#' \code{draw} returns \code{NULL} has nothing to draw and is left out without a message.
 #'
 #' @param labels character vector with the name of each pair, as the report shows it
 #' @param draw function of the index of a pair that returns its plot, or \code{NULL} when the pair has nothing
 #'   to draw
 #'
 #' @return list with \code{plots}, the named list of the plots that were drawn, and \code{skipped}, the named
-#'   character vector with the error message of each pair that was left out
+#'   character vector with the error message of each pair that was left out because of its units
 #' @keywords internal
 .plot_pairs <- function(labels, draw) {
   checkmate::assert_character(labels, any.missing = FALSE)
@@ -57,7 +60,7 @@
   results <- lapply(seq_along(labels), function(k) {
     tryCatch(
       list(plot = draw(k), error = NA_character_),
-      error = function(e) list(plot = NULL, error = conditionMessage(e))
+      gDRplots_mixed_units = function(e) list(plot = NULL, error = conditionMessage(e))
     )
   })
   plots <- lapply(results, `[[`, "plot")
