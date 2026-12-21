@@ -15,7 +15,7 @@ same table as the report."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,8 @@ same table as the report.</p>
 <span>  cell_line_data_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  treatment_data_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  annotate <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  annotation_dir <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  annotation_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  validate_input <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -126,6 +127,11 @@ and treatment files.</p></dd>
 <dd><p>optional directory in which to write the annotation used, as
 <code>drug_annotation.csv</code> and <code>cell_line_annotation.csv</code>.</p></dd>
 
+
+<dt id="arg-validate-input">validate_input<a class="anchor" aria-label="anchor" href="#arg-validate-input"></a></dt>
+<dd><p>logical, whether to check bench input with
+<code><a href="https://gdrplatform.github.io/gDRimport/reference/validate_gdr_input.html">gDRimport::validate_gdr_input()</a></code> before loading it. Default <code>TRUE</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -144,7 +150,10 @@ annotates from <code>cell_line_annotation</code> and <code>drug_annotation</code
 <code><a href="https://gdrplatform.github.io/gDRimport/reference/resolve_concentration_units.html">gDRimport::resolve_concentration_units()</a></code>, then <code><a href="https://gdrplatform.github.io/gDRcore/reference/cleanup_metadata.html">gDRcore::cleanup_metadata()</a></code>.</p></li>
 <li><p>PRISM level 5 or 6: <code><a href="https://gdrplatform.github.io/gDRimport/reference/convert_LEVEL5_prism_to_gDR_input.html">gDRimport::convert_LEVEL5_prism_to_gDR_input()</a></code> or
 <code>convert_LEVEL6_prism_to_gDR_input()</code>, then <code><a href="https://gdrplatform.github.io/gDRcore/reference/cleanup_metadata.html">gDRcore::cleanup_metadata()</a></code>.</p></li>
-</ul><p>The concentration unit that the input declares is carried into the import record with
+</ul><p>Bench input given as file paths is first checked with
+<code><a href="https://gdrplatform.github.io/gDRimport/reference/validate_gdr_input.html">gDRimport::validate_gdr_input()</a></code>: a FAIL stops the import with the findings,
+WARN and INFO findings are reported as messages.</p>
+<p>The concentration unit that the input declares is carried into the import record with
 <code><a href="https://gdrplatform.github.io/gDRcore/reference/import_units.html">gDRcore::set_import_units()</a></code>: the columns <code>Unit</code> and <code>Unit_2</code> of the
 templates (or of the long table) or the column <code>Unit</code> of the manifest give the unit of
 each drug, and <code><a href="https://gdrplatform.github.io/gDRcore/reference/runDrugResponseProcessingPipelineFxns.html">gDRcore::runDrugResponseProcessingPipeline()</a></code> stores it in each
@@ -185,13 +194,17 @@ the annotation given or, without it, from the annotation the data already carrie
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...23`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...24`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...25`</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Manifest loaded successfully</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Reading Template_7daytreated.xlsx with load_templates_xlsx</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Reading Template_Untreated.xlsx with load_templates_xlsx</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Loading Template_7daytreated.xlsx</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Loading Template_Untreated.xlsx</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Templates loaded successfully!</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Input validation:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO combo_degenerate: Template(s) hold the second drug at a single dose, so the combination has no Drug 2 gradient: Template_7daytreated.xlsx</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO import_corrections: load_data() changed the case of 320 untreated tag(s).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO plate_outliers: Not checked: no group of 4 or more plates with the same Duration and cell line.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Manifest loaded successfully</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Reading Template_7daytreated.xlsx with load_templates_xlsx</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Reading Template_Untreated.xlsx with load_templates_xlsx</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Loading Template_7daytreated.xlsx</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Loading Template_Untreated.xlsx</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Templates loaded successfully!</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> New names:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...1`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...2`</span>
@@ -218,14 +231,14 @@ the annotation given or, without it, from the annotation the data already carrie
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...23`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...24`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...25`</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Plate 201904190a read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Plate 201904190b read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Plate 201904190c read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Plate 201904190d read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Plate 201904190e read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Plate 201904190f read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] File done</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:27] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904190a read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904190b read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904190c read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904190d read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904190e read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904190f read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] File done</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> New names:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...1`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...2`</span>
@@ -252,20 +265,20 @@ the annotation given or, without it, from the annotation the data already carrie
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...23`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...24`</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> `` -&gt; `...25`</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Plate 201904197a read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Plate 201904197b read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Plate 201904197c read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Plate 201904197d read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Plate 201904197e read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Plate 201904197f read; 384 wells</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] File done</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Concentration units resolved for 3 drug(s)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Merging data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] Merging the metadata (manifest and treatment files)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> WARN [2026-12-19 15:36:28] 4608 well loaded, 768 wells discarded for lack of annotation,</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904197a read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904197b read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904197c read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904197d read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904197e read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Plate 201904197f read; 384 wells</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] File done</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Concentration units resolved for 3 drug(s)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Merging data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] Merging the metadata (manifest and treatment files)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> WARN [2026-12-21 11:12:34] 4608 well loaded, 768 wells discarded for lack of annotation,</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>     3840 data point selected</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] No annotation package: cell line identifiers are used as names, the other annotations are filled in</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-19 15:36:28] No annotation package: drug identifiers are used as names, the other annotations are filled in</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] No annotation package: cell line identifiers are used as names, the other annotations are filled in</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> INFO [2026-12-21 11:12:34] No annotation package: drug identifiers are used as names, the other annotations are filled in</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

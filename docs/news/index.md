@@ -1,5 +1,10 @@
 # Changelog
 
+## gDR 1.13.23 - 2026-12-20
+
+- add validate_gdr_input() to the bench import of run_report() and
+  import_data(), with validate_input to skip it
+
 ## gDR 1.13.22 - 2026-12-18
 
 - fix

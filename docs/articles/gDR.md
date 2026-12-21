@@ -308,7 +308,7 @@ head(convert_se_assay_to_dt(se, "Metrics"))
 #> 6:      1             -0.823909          NA      -Inf        NA        NA
 #>           rss         p_value   x_0       x_inf               fit_type
 #>         <num>           <num> <num>       <num>                 <char>
-#> 1: 0.06111735 0.0055517820959     1 -0.76364407 DRC3pHillFitModelFixS0
+#> 1: 0.06111735 0.0055517820958     1 -0.76364406 DRC3pHillFitModelFixS0
 #> 2: 0.03159935 0.0001450862960     1  0.14499197 DRC3pHillFitModelFixS0
 #> 3: 0.03576754 0.0000003349268     1 -0.48824612 DRC3pHillFitModelFixS0
 #> 4: 0.04890734 0.0000024023028     1  0.04254419 DRC3pHillFitModelFixS0
@@ -374,7 +374,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.22      gDRutils_1.13.35 gDRimport_1.13.6
+#> [1] kableExtra_1.4.1 gDR_1.13.23      gDRutils_1.13.35 gDRimport_1.13.6
 #> [5] gDRcore_1.13.33  BiocStyle_2.43.1
 #> 
 #> loaded via a namespace (and not attached):
@@ -403,7 +403,7 @@ sessionInfo()
 #> [45] rstudioapi_0.19.0           readxl_1.6.0               
 #> [47] cachem_1.1.0                stringr_1.6.0              
 #> [49] splines_4.6.2               assertthat_0.2.1           
-#> [51] parallel_4.6.2              BiocManager_1.30.27        
+#> [51] parallel_4.6.2              BiocManager_1.30.28        
 #> [53] formatR_1.14                cellranger_1.1.0           
 #> [55] XVector_0.55.0              matrixStats_1.6.0          
 #> [57] vctrs_0.7.4                 sandwich_3.1-3             

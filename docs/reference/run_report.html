@@ -15,7 +15,7 @@ object or a path to a .qs2 file containing an MAE object."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gDR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.13.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,6 +85,7 @@ object or a path to a <code>.qs2</code> file containing an MAE object.</p>
 <span>  resume <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  extra_render_params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  render_steps <span class="op">=</span> <span class="va">steps</span>,</span>
+<span>  validate_input <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  on_resolve_inputs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  on_start <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  on_before_render <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -302,6 +303,12 @@ Default is an empty list.</p></dd>
 what it wrote, so the files are the same for any <code>render_steps</code>. Steps 3 and 4 are
 reports and must be rendered. <code>integer(0)</code> with <code>steps = 1:2</code> processes the data
 without a report.</p></dd>
+
+
+<dt id="arg-validate-input">validate_input<a class="anchor" aria-label="anchor" href="#arg-validate-input"></a></dt>
+<dd><p>Logical. Whether step 1 checks bench input with
+<code><a href="https://gdrplatform.github.io/gDRimport/reference/validate_gdr_input.html">gDRimport::validate_gdr_input()</a></code> before importing it: a FAIL stops the run, WARN and
+INFO findings are reported as messages. Default <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-on-resolve-inputs">on_resolve_inputs<a class="anchor" aria-label="anchor" href="#arg-on-resolve-inputs"></a></dt>

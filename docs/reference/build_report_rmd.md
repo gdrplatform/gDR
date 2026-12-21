@@ -48,6 +48,7 @@ build_report_rmd(
   configuration_file_path = NULL,
   resume = FALSE,
   extra_render_params = list(),
+  validate_input = TRUE,
   on_resolve_inputs = NULL
 )
 ```
@@ -278,6 +279,13 @@ build_report_rmd(
   longer has are left out, and the analysis step lists the selections at
   its top. A run that publishes its results (step 4) takes no selection.
   Default is an empty list.
+
+- validate_input:
+
+  Logical. Whether step 1 checks bench input with
+  [`gDRimport::validate_gdr_input()`](https://gdrplatform.github.io/gDRimport/reference/validate_gdr_input.html)
+  before importing it: a FAIL stops the run, WARN and INFO findings are
+  reported as messages. Default `TRUE`.
 
 - on_resolve_inputs:
 

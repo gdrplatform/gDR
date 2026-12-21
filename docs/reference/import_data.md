@@ -25,7 +25,8 @@ import_data(
   cell_line_data_path = NULL,
   treatment_data_path = NULL,
   annotate = TRUE,
-  annotation_dir = NULL
+  annotation_dir = NULL,
+  validate_input = TRUE
 )
 ```
 
@@ -86,6 +87,12 @@ import_data(
   optional directory in which to write the annotation used, as
   `drug_annotation.csv` and `cell_line_annotation.csv`.
 
+- validate_input:
+
+  logical, whether to check bench input with
+  [`gDRimport::validate_gdr_input()`](https://gdrplatform.github.io/gDRimport/reference/validate_gdr_input.html)
+  before loading it. Default `TRUE`.
+
 ## Value
 
 a `data.table`, carrying the import record of gDRimport in its
@@ -119,6 +126,11 @@ from the manifest, templates and raw files.
   [`gDRimport::convert_LEVEL5_prism_to_gDR_input()`](https://gdrplatform.github.io/gDRimport/reference/convert_LEVEL5_prism_to_gDR_input.html)
   or `convert_LEVEL6_prism_to_gDR_input()`, then
   [`gDRcore::cleanup_metadata()`](https://gdrplatform.github.io/gDRcore/reference/cleanup_metadata.html).
+
+Bench input given as file paths is first checked with
+[`gDRimport::validate_gdr_input()`](https://gdrplatform.github.io/gDRimport/reference/validate_gdr_input.html):
+a FAIL stops the import with the findings, WARN and INFO findings are
+reported as messages.
 
 The concentration unit that the input declares is carried into the
 import record with
@@ -166,13 +178,17 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-19 15:36:27] Manifest loaded successfully
-#> INFO [2026-12-19 15:36:27] Reading Template_7daytreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-19 15:36:27] Reading Template_Untreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-19 15:36:27] Loading Template_7daytreated.xlsx
-#> INFO [2026-12-19 15:36:27] Loading Template_Untreated.xlsx
-#> INFO [2026-12-19 15:36:27] Templates loaded successfully!
-#> INFO [2026-12-19 15:36:27] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
+#> Input validation:
+#> INFO combo_degenerate: Template(s) hold the second drug at a single dose, so the combination has no Drug 2 gradient: Template_7daytreated.xlsx
+#> INFO import_corrections: load_data() changed the case of 320 untreated tag(s).
+#> INFO plate_outliers: Not checked: no group of 4 or more plates with the same Duration and cell line.
+#> INFO [2026-12-21 11:12:34] Manifest loaded successfully
+#> INFO [2026-12-21 11:12:34] Reading Template_7daytreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-21 11:12:34] Reading Template_Untreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-21 11:12:34] Loading Template_7daytreated.xlsx
+#> INFO [2026-12-21 11:12:34] Loading Template_Untreated.xlsx
+#> INFO [2026-12-21 11:12:34] Templates loaded successfully!
+#> INFO [2026-12-21 11:12:34] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -199,14 +215,14 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-19 15:36:27] Plate 201904190a read; 384 wells
-#> INFO [2026-12-19 15:36:27] Plate 201904190b read; 384 wells
-#> INFO [2026-12-19 15:36:27] Plate 201904190c read; 384 wells
-#> INFO [2026-12-19 15:36:27] Plate 201904190d read; 384 wells
-#> INFO [2026-12-19 15:36:27] Plate 201904190e read; 384 wells
-#> INFO [2026-12-19 15:36:27] Plate 201904190f read; 384 wells
-#> INFO [2026-12-19 15:36:27] File done
-#> INFO [2026-12-19 15:36:27] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
+#> INFO [2026-12-21 11:12:34] Plate 201904190a read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904190b read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904190c read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904190d read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904190e read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904190f read; 384 wells
+#> INFO [2026-12-21 11:12:34] File done
+#> INFO [2026-12-21 11:12:34] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -233,18 +249,18 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-19 15:36:28] Plate 201904197a read; 384 wells
-#> INFO [2026-12-19 15:36:28] Plate 201904197b read; 384 wells
-#> INFO [2026-12-19 15:36:28] Plate 201904197c read; 384 wells
-#> INFO [2026-12-19 15:36:28] Plate 201904197d read; 384 wells
-#> INFO [2026-12-19 15:36:28] Plate 201904197e read; 384 wells
-#> INFO [2026-12-19 15:36:28] Plate 201904197f read; 384 wells
-#> INFO [2026-12-19 15:36:28] File done
-#> INFO [2026-12-19 15:36:28] Concentration units resolved for 3 drug(s)
-#> INFO [2026-12-19 15:36:28] Merging data
-#> INFO [2026-12-19 15:36:28] Merging the metadata (manifest and treatment files)
-#> WARN [2026-12-19 15:36:28] 4608 well loaded, 768 wells discarded for lack of annotation,
+#> INFO [2026-12-21 11:12:34] Plate 201904197a read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904197b read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904197c read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904197d read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904197e read; 384 wells
+#> INFO [2026-12-21 11:12:34] Plate 201904197f read; 384 wells
+#> INFO [2026-12-21 11:12:34] File done
+#> INFO [2026-12-21 11:12:34] Concentration units resolved for 3 drug(s)
+#> INFO [2026-12-21 11:12:34] Merging data
+#> INFO [2026-12-21 11:12:34] Merging the metadata (manifest and treatment files)
+#> WARN [2026-12-21 11:12:34] 4608 well loaded, 768 wells discarded for lack of annotation,
 #>     3840 data point selected
-#> INFO [2026-12-19 15:36:28] No annotation package: cell line identifiers are used as names, the other annotations are filled in
-#> INFO [2026-12-19 15:36:28] No annotation package: drug identifiers are used as names, the other annotations are filled in
+#> INFO [2026-12-21 11:12:34] No annotation package: cell line identifiers are used as names, the other annotations are filled in
+#> INFO [2026-12-21 11:12:34] No annotation package: drug identifiers are used as names, the other annotations are filled in
 ```
