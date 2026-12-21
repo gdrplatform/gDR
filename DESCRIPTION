@@ -52,6 +52,7 @@ Suggests:
     patchwork,
     purrr,
     RColorBrewer,
+    readxl,
     stringr,
     summarytools,
     testthat,
