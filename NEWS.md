@@ -1,3 +1,6 @@
+## gDR 1.13.25 - 2026-12-21
+* change `run_report()` and the processing report to take the types they cover from the `report` flag of the registry
+
 ## gDR 1.13.23 - 2026-12-20
 * add validate_gdr_input() to the bench import of run_report() and import_data(), with validate_input to skip it
 
