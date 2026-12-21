@@ -166,6 +166,9 @@
 #'   what it wrote, so the files are the same for any \code{render_steps}. Steps 3 and 4 are
 #'   reports and must be rendered. \code{integer(0)} with \code{steps = 1:2} processes the data
 #'   without a report.
+#' @param validate_input Logical. Whether step 1 checks bench input with
+#'   \code{gDRimport::validate_gdr_input()} before importing it: a FAIL stops the run, WARN and
+#'   INFO findings are reported as messages. Default \code{TRUE}.
 #' @param extra_render_params Named list. Additional parameters injected into every RMarkdown
 #'   template alongside the ones derived from the arguments above. Use it to pass values that are
 #'   specific to a given deployment (e.g. dataset registry metadata) without adding them to the
@@ -313,6 +316,7 @@ run_report <- function(
     resume = FALSE,
     extra_render_params = list(),
     render_steps = steps,
+    validate_input = TRUE,
     on_resolve_inputs = NULL,
     on_start = NULL,
     on_before_render = NULL,
@@ -332,6 +336,7 @@ run_report <- function(
          call. = FALSE)
   }
   checkmate::assert_list(extra_render_params, names = "unique")
+  checkmate::assert_flag(validate_input)
   checkmate::assert_function(on_resolve_inputs, null.ok = TRUE)
   checkmate::assert_function(on_start, null.ok = TRUE)
   checkmate::assert_function(on_before_render, null.ok = TRUE)
@@ -344,6 +349,7 @@ run_report <- function(
   args[c(
     "extra_render_params",
     "render_steps",
+    "validate_input",
     "on_resolve_inputs",
     "on_start",
     "on_before_render",
@@ -466,7 +472,7 @@ run_report <- function(
         render <- step_no > 2L || step_no %in% render_steps
         # The data of steps 1 and 2 is written here, rendered or not, and only read by
         # their templates; see run_report_data_step().
-        run_report_data_step(plan, plan$rmd_files[[i]], env$output_dir, render)
+        run_report_data_step(plan, plan$rmd_files[[i]], env$output_dir, render, validate_input)
         if (render) {
           message(sprintf("Rendering report step: %s", tools::file_path_sans_ext(plan$rmd_files[[i]])))
           warned_shadowed <- write_report_step(plan, i, env$output_dir, warned_shadowed)
@@ -638,13 +644,15 @@ build_report_rmd <- function(
     configuration_file_path = NULL,
     resume = FALSE,
     extra_render_params = list(),
+    validate_input = TRUE,
     on_resolve_inputs = NULL
 ) {
   checkmate::assert_list(extra_render_params, names = "unique")
+  checkmate::assert_flag(validate_input)
   checkmate::assert_function(on_resolve_inputs, null.ok = TRUE)
 
   args <- as.list(environment())
-  args[c("extra_render_params", "on_resolve_inputs")] <- NULL
+  args[c("extra_render_params", "validate_input", "on_resolve_inputs")] <- NULL
   assert_report_args(args)
   if (!all(steps %in% 1:3)) {
     stop(
@@ -698,7 +706,7 @@ build_report_rmd <- function(
   for (i in seq_along(plan$template_paths)) {
     # the templates of steps 1 and 2 only read the data written here, as in run_report()
     if (!is.null(data_files[[i]])) {
-      run_report_data_step(plan, plan$rmd_files[[i]], run_dir)
+      run_report_data_step(plan, plan$rmd_files[[i]], run_dir, validate_input = validate_input)
     }
     warned_shadowed <- write_report_step(plan, i, run_dir, warned_shadowed)
   }
@@ -1334,7 +1342,7 @@ stage_and_update_paths <- function(args, output_dir, extra = list()) {
 # template, so it needs rendering; Incucyte input is imported and processed by its own templates,
 # which share these file names, so this step leaves it alone.
 #' @keywords internal
-run_report_data_step <- function(plan, step_file, output_dir, render = TRUE) {
+run_report_data_step <- function(plan, step_file, output_dir, render = TRUE, validate_input = TRUE) {
   data_dir <- file.path(output_dir, "gDR_data")
   # Incucyte templates import and process the data themselves
   if (identical(plan$data_type, "incucyte")) {
@@ -1362,7 +1370,8 @@ run_report_data_step <- function(plan, step_file, output_dir, render = TRUE) {
       meta_data_path = a$meta_data_path,
       cell_line_data_path = a$cell_line_data_path,
       treatment_data_path = a$treatment_data_path,
-      annotation_dir = annotation_dir
+      annotation_dir = annotation_dir,
+      validate_input = validate_input
     )
     qs2::qs_save(dt, file.path(data_dir, "gDR_input.qs2"))
   } else if (identical(step_file, "2-processing_and_QC.Rmd")) {

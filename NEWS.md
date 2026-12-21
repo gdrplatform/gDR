@@ -1,3 +1,6 @@
+## gDR 1.13.23 - 2026-12-20
+* add validate_gdr_input() to the bench import of run_report() and import_data(), with validate_input to skip it
+
 ## gDR 1.13.22 - 2026-12-18
 * fix `import_data()` dropping the units that a template or long table declares, so `run_report()` keeps them
 * change the processing skill to describe the Unit columns of a .tsv template
