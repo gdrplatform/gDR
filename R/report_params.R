@@ -1,6 +1,8 @@
 # Selections of the analysis step that a caller can pass through 'extra_render_params'. Each
 # lists its allowed values in the order the report draws them; leaving one out keeps all of them,
-# which is the report as it was before the selections existed.
+# which is the report as it was before the selections existed. 'norm_types' lists the
+# normalizations the templates have sections for; the choices of a report are the ones of them that
+# the reported types declare (analysis_choices()).
 .ANALYSIS_CHOICES <- list(
   norm_types = c("GR", "RV"),
   sa_metrics = c("xc50", "x_max", "x_mean", "x_AOC", "x_AOC_range"),
@@ -25,6 +27,43 @@ report_experiment_types <- function() {
   names(records)[vapply(records, function(record) isTRUE(record[["report"]]), logical(1))]
 }
 
+#' Normalizations the analysis report draws
+#'
+#' The normalizations that the experiment types of the report (\code{report_experiment_types()})
+#' declare in the registry, in the order the report draws them. The templates have sections for GR
+#' and RV only, so a reported type that declares another normalization is an error that names the
+#' type and the normalization, rather than a report without its sections.
+#'
+#' @return Character vector of normalization ids.
+#' @keywords internal
+report_normalizations <- function() {
+  types <- report_experiment_types()
+  drawn <- .ANALYSIS_CHOICES$norm_types
+  declared <- lapply(stats::setNames(nm = types), gDRutils::get_experiment_normalizations)
+  for (type in types) {
+    undrawn <- setdiff(declared[[type]], drawn)
+    if (length(undrawn) > 0) {
+      stop(sprintf(paste("The experiment type '%s' is in the report but declares %s, which the report",
+                         "templates have no sections for (they draw %s). Set report = FALSE in its",
+                         "record or leave the normalization out."),
+                   type, toString(undrawn), toString(drawn)), call. = FALSE)
+    }
+  }
+  intersect(drawn, unlist(declared, use.names = FALSE))
+}
+
+#' Choices of the analysis selections
+#'
+#' \code{.ANALYSIS_CHOICES} with \code{norm_types} narrowed to \code{report_normalizations()}.
+#'
+#' @return Named list with the allowed values of every analysis selection.
+#' @keywords internal
+analysis_choices <- function() {
+  choices <- .ANALYSIS_CHOICES
+  choices$norm_types <- report_normalizations()
+  choices
+}
+
 # Effect level of the isobolograms when none is selected.
 .DEFAULT_ISO_LEVELS <- "0.5"
 
@@ -43,8 +82,9 @@ report_experiment_types <- function() {
 resolve_analysis_params <- function(extra_render_params) {
   checkmate::assert_list(extra_render_params, names = "unique")
 
-  params <- lapply(stats::setNames(nm = names(.ANALYSIS_CHOICES)), function(nm) {
-    choices <- .ANALYSIS_CHOICES[[nm]]
+  all_choices <- analysis_choices()
+  params <- lapply(stats::setNames(nm = names(all_choices)), function(nm) {
+    choices <- all_choices[[nm]]
     value <- extra_render_params[[nm]]
     if (is.null(value)) {
       return(choices)

@@ -1,3 +1,7 @@
+## gDR 1.13.26 - 2026-12-22
+* change the normalizations the analysis report offers to the ones the reported experiment types declare
+* add an error that names a reported experiment type with a normalization the report templates do not draw
+
 ## gDR 1.13.25 - 2026-12-21
 * change `run_report()` and the processing report to take the types they cover from the `report` flag of the registry
 

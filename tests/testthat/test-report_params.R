@@ -158,3 +158,37 @@ test_that("the add-on steps leave out GR with the analysis step", {
     expect_true(any(grepl("plot_GR}}", template, fixed = TRUE)), info = f)
   }
 })
+
+.ei_normalization <- list(id = "EI", label = "Enzyme inhibition (fraction)",
+                          description = "Supplied by the user in the Normalized assay",
+                          direction = "lower_is_stronger", unit = "dimensionless")
+
+# A copy of the single-agent record under another name that also declares EI, with its report flag
+.register_ei_toy <- function(name, report) {
+  rec <- gDRutils::get_experiment_type(gDRutils::get_supported_experiments("sa"))
+  gDRutils::register_experiment_type(
+    name, name, nested_roles = rec[["nested_roles"]], assays = rec[["assays"]],
+    fit_profiles = rec[["fit_profiles"]], group = rec[["group"]], report = report,
+    normalizations = c(rec[["normalizations"]], list(.ei_normalization))
+  )
+}
+
+test_that("report_normalizations takes the normalizations of the reported types from the registry", {
+  expect_identical(report_normalizations(), c("GR", "RV"))
+  expect_identical(analysis_choices()$norm_types, c("GR", "RV"))
+  expect_identical(resolve_analysis_params(list())$norm_types, c("GR", "RV"))
+
+  gDRutils::local_experiment_types()
+  # a type the report does not cover may declare what it likes
+  .register_ei_toy("toy_hidden_ei", report = FALSE)
+  expect_identical(report_normalizations(), c("GR", "RV"))
+})
+
+test_that("report_normalizations names a reported type with a normalization the templates do not draw", {
+  gDRutils::local_experiment_types()
+  .register_ei_toy("toy_reported_ei", report = TRUE)
+  msg <- "The experiment type 'toy_reported_ei' is in the report but declares EI"
+  expect_error(report_normalizations(), msg, fixed = TRUE)
+  expect_error(resolve_analysis_params(list()), msg, fixed = TRUE)
+  expect_error(narrowing_selections(list(), list()), msg, fixed = TRUE)
+})

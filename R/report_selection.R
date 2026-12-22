@@ -229,8 +229,9 @@ read_report_mae <- function(plan, output_dir) {
 #'   that leave out some of their choices.
 #' @keywords internal
 narrowing_selections <- function(analysis_params, data_selection) {
-  narrowed <- Filter(function(nm) !setequal(analysis_params[[nm]], .ANALYSIS_CHOICES[[nm]]),
-                     names(.ANALYSIS_CHOICES))
+  all_choices <- analysis_choices()
+  narrowed <- Filter(function(nm) !setequal(analysis_params[[nm]], all_choices[[nm]]),
+                     names(all_choices))
   c(names(data_selection), unlist(narrowed))
 }
 
