@@ -37,6 +37,57 @@ test_that("the processing template says which processed types get no quality con
   expect_true(any(grepl("!dt_$type %in% report_types", code, fixed = TRUE)))
   expect_true(any(grepl("Processed, no quality control here", code, fixed = TRUE)))
   expect_false(any(grepl("dt_report <- ", code, fixed = TRUE)))
+  # the types with quality control come from the report flag of the registry records
+  expect_true(any(grepl("isTRUE(record$report)", code, fixed = TRUE)))
+  expect_false(any(grepl('get_supported_experiments("combo"))', code, fixed = TRUE)))
+})
+
+.register_report_toy <- function(name, report) {
+  rec <- gDRutils::get_experiment_type(gDRutils::get_supported_experiments("sa"))
+  gDRutils::register_experiment_type(
+    name, name, nested_roles = rec[["nested_roles"]], assays = rec[["assays"]],
+    fit_profiles = rec[["fit_profiles"]], group = rec[["group"]], report = report
+  )
+}
+
+test_that("the report covers the types whose registry record has report = TRUE", {
+  sa <- gDRutils::get_supported_experiments("sa")
+  combo <- gDRutils::get_supported_experiments("combo")
+  expect_identical(report_experiment_types(), c(sa, combo))
+
+  gDRutils::local_experiment_types()
+  .register_report_toy("toy_reported", report = TRUE)
+  .register_report_toy("toy_hidden", report = FALSE)
+  expect_identical(report_experiment_types(), c(sa, combo, "toy_reported"))
+})
+
+test_that("run_report_data_step keeps an experiment of a type the report does not cover", {
+  sa <- gDRutils::get_supported_experiments("sa")
+  combo <- gDRutils::get_supported_experiments("combo")
+  mae_in <- gDRutils::get_synthetic_data("finalMAE_combo_2dose_nonoise.qs2")
+  gDRutils::local_experiment_types()
+  .register_report_toy("toy", report = FALSE)
+  experiments <- MultiAssayExperiment::experiments(mae_in)
+  mae_toy <- MultiAssayExperiment::MultiAssayExperiment(
+    experiments = MultiAssayExperiment::ExperimentList(list(
+      toy = experiments[[sa]], combination = experiments[[combo]], `single-agent` = experiments[[sa]]
+    )),
+    colData = MultiAssayExperiment::colData(mae_in)
+  )
+  out <- tempfile("gdr_report_")
+  dir.create(file.path(out, "gDR_data"), recursive = TRUE)
+  on.exit(unlink(out, recursive = TRUE), add = TRUE)
+  qs2::qs_save(data.table::data.table(x = 1), file.path(out, "gDR_data", "gDR_input.qs2"))
+  local_mocked_bindings(
+    runDrugResponseProcessingPipeline = function(x, data_dir) mae_toy, .package = "gDRcore"
+  )
+
+  run_report_data_step(list(data_type = "bench", extra_render_params = list()), "2-processing_and_QC.Rmd", out)
+
+  # the types the report covers come first; the other one is kept after them
+  mae <- qs2::qs_read(file.path(out, "gDR_data", "gDR_mae.qs2"))
+  expect_identical(names(mae), c(sa, combo, "toy"))
+  expect_true(prepare_dynamic_render_params("mae", mae, out, 3)$has_combo)
 })
 
 test_that("run_report_data_step records the report inputs a caller passes", {

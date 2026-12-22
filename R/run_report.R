@@ -1379,8 +1379,8 @@ run_report_data_step <- function(plan, step_file, output_dir, render = TRUE, val
     inter_dir <- file.path(data_dir, "intermediate")
     dir.create(inter_dir, recursive = TRUE, showWarnings = FALSE)
     mae <- gDRcore::runDrugResponseProcessingPipeline(dt, data_dir = inter_dir)
-    # single-agent and combination first, as the report has always written them
-    reported <- c(gDRutils::get_supported_experiments("sa"), gDRutils::get_supported_experiments("combo"))
+    # the types the report covers first (single-agent, then combination), as it has always written them
+    reported <- report_experiment_types()
     mae <- mae[, , c(intersect(reported, names(mae)), setdiff(names(mae), reported))]
     if (!is_null_or_empty(plan$args$prism_drc_path)) {
       mae <- add_prism_drc(mae, plan$args$prism_drc_path, plan$args$meta_data_path)
