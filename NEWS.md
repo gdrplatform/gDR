@@ -1,3 +1,6 @@
+## gDR 1.13.24 - 2026-12-21
+* add tests that render steps 1 to 3 of the report templates for single-agent and combination data
+
 ## gDR 1.13.23 - 2026-12-20
 * add validate_gdr_input() to the bench import of run_report() and import_data(), with validate_input to skip it
 
