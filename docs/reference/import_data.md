@@ -182,13 +182,13 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> INFO combo_degenerate: Template(s) hold the second drug at a single dose, so the combination has no Drug 2 gradient: Template_7daytreated.xlsx
 #> INFO import_corrections: load_data() changed the case of 320 untreated tag(s).
 #> INFO plate_outliers: Not checked: no group of 4 or more plates with the same Duration and cell line.
-#> INFO [2026-12-22 21:34:06] Manifest loaded successfully
-#> INFO [2026-12-22 21:34:06] Reading Template_7daytreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-22 21:34:06] Reading Template_Untreated.xlsx with load_templates_xlsx
-#> INFO [2026-12-22 21:34:06] Loading Template_7daytreated.xlsx
-#> INFO [2026-12-22 21:34:06] Loading Template_Untreated.xlsx
-#> INFO [2026-12-22 21:34:06] Templates loaded successfully!
-#> INFO [2026-12-22 21:34:06] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
+#> INFO [2026-12-22 22:18:34] Manifest loaded successfully
+#> INFO [2026-12-22 22:18:34] Reading Template_7daytreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-22 22:18:34] Reading Template_Untreated.xlsx with load_templates_xlsx
+#> INFO [2026-12-22 22:18:34] Loading Template_7daytreated.xlsx
+#> INFO [2026-12-22 22:18:34] Loading Template_Untreated.xlsx
+#> INFO [2026-12-22 22:18:34] Templates loaded successfully!
+#> INFO [2026-12-22 22:18:34] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day0.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -215,14 +215,14 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-22 21:34:06] Plate 201904190a read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904190b read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904190c read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904190d read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904190e read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904190f read; 384 wells
-#> INFO [2026-12-22 21:34:06] File done
-#> INFO [2026-12-22 21:34:06] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
+#> INFO [2026-12-22 22:18:34] Plate 201904190a read; 384 wells
+#> INFO [2026-12-22 22:18:34] Plate 201904190b read; 384 wells
+#> INFO [2026-12-22 22:18:34] Plate 201904190c read; 384 wells
+#> INFO [2026-12-22 22:18:34] Plate 201904190d read; 384 wells
+#> INFO [2026-12-22 22:18:34] Plate 201904190e read; 384 wells
+#> INFO [2026-12-22 22:18:34] Plate 201904190f read; 384 wells
+#> INFO [2026-12-22 22:18:34] File done
+#> INFO [2026-12-22 22:18:34] Reading file /home/runner/work/_temp/Library/gDRimport/extdata/data1/RawData_day7.xlsx, sheet Readout_0077vs0068_day7
 #> New names:
 #> • `` -> `...1`
 #> • `` -> `...2`
@@ -249,18 +249,18 @@ i_df <- import_data(manifest_path(td), template_path(td), result_path(td))
 #> • `` -> `...23`
 #> • `` -> `...24`
 #> • `` -> `...25`
-#> INFO [2026-12-22 21:34:06] Plate 201904197a read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904197b read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904197c read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904197d read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904197e read; 384 wells
-#> INFO [2026-12-22 21:34:06] Plate 201904197f read; 384 wells
-#> INFO [2026-12-22 21:34:06] File done
-#> INFO [2026-12-22 21:34:06] Concentration units resolved for 3 drug(s)
-#> INFO [2026-12-22 21:34:06] Merging data
-#> INFO [2026-12-22 21:34:06] Merging the metadata (manifest and treatment files)
-#> WARN [2026-12-22 21:34:06] 4608 well loaded, 768 wells discarded for lack of annotation,
+#> INFO [2026-12-22 22:18:35] Plate 201904197a read; 384 wells
+#> INFO [2026-12-22 22:18:35] Plate 201904197b read; 384 wells
+#> INFO [2026-12-22 22:18:35] Plate 201904197c read; 384 wells
+#> INFO [2026-12-22 22:18:35] Plate 201904197d read; 384 wells
+#> INFO [2026-12-22 22:18:35] Plate 201904197e read; 384 wells
+#> INFO [2026-12-22 22:18:35] Plate 201904197f read; 384 wells
+#> INFO [2026-12-22 22:18:35] File done
+#> INFO [2026-12-22 22:18:35] Concentration units resolved for 3 drug(s)
+#> INFO [2026-12-22 22:18:35] Merging data
+#> INFO [2026-12-22 22:18:35] Merging the metadata (manifest and treatment files)
+#> WARN [2026-12-22 22:18:35] 4608 well loaded, 768 wells discarded for lack of annotation,
 #>     3840 data point selected
-#> INFO [2026-12-22 21:34:06] No annotation package: cell line identifiers are used as names, the other annotations are filled in
-#> INFO [2026-12-22 21:34:06] No annotation package: drug identifiers are used as names, the other annotations are filled in
+#> INFO [2026-12-22 22:18:35] No annotation package: cell line identifiers are used as names, the other annotations are filled in
+#> INFO [2026-12-22 22:18:35] No annotation package: drug identifiers are used as names, the other annotations are filled in
 ```
