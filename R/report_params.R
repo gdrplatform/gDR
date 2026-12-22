@@ -13,6 +13,18 @@
   )
 )
 
+#' Experiment types the analysis report covers
+#'
+#' The types whose record in the experiment-type registry has \code{report = TRUE}, in the order of
+#' the registry: single-agent and combination among the built-in types.
+#'
+#' @return Character vector of experiment type names.
+#' @keywords internal
+report_experiment_types <- function() {
+  records <- gDRutils::get_experiment_types()
+  names(records)[vapply(records, function(record) isTRUE(record[["report"]]), logical(1))]
+}
+
 # Effect level of the isobolograms when none is selected.
 .DEFAULT_ISO_LEVELS <- "0.5"
 

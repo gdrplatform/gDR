@@ -260,11 +260,12 @@ dt_list <- split_raw_data(dt_)
 
 Names of identified data types `r names(dt_list)`.
 
-This report processes the single-agent and combination types; their names are set here.
+The quality control covers the types whose record in the experiment-type registry has `report = TRUE`; their names are set here.
 
 ```{r, extract_data_sa}
 sa_name <- get_supported_experiments("sa")
-report_types <- c("control", sa_name, get_supported_experiments("combo"))
+qc_types <- names(Filter(function(record) isTRUE(record$report), get_experiment_types()))
+report_types <- c("control", qc_types)
 
 
 ```
@@ -278,7 +279,7 @@ if (NROW(no_qc) > 0L) {
   cat(
     "\n> **Processed, no quality control here:** the input also has ", no_qc_text, ". ",
     "These are processed and are in `gDR_data/gDR_mae.qs2`, but the sections below cover ",
-    "single-agent and combination data only.\n\n",
+    toString(qc_types), " data only.\n\n",
     sep = ""
   )
 }

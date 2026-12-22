@@ -1,3 +1,6 @@
+## gDR 1.13.25 - 2026-12-21
+* change `run_report()` and the processing report to take the types they cover from the `report` flag of the registry
+
 ## gDR 1.13.24 - 2026-12-21
 * add tests that render steps 1 to 3 of the report templates for single-agent and combination data
 
