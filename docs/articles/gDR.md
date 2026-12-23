@@ -308,7 +308,7 @@ head(convert_se_assay_to_dt(se, "Metrics"))
 #> 6:      1             -0.823909          NA      -Inf        NA        NA
 #>           rss         p_value   x_0       x_inf               fit_type
 #>         <num>           <num> <num>       <num>                 <char>
-#> 1: 0.06111735 0.0055517820958     1 -0.76364406 DRC3pHillFitModelFixS0
+#> 1: 0.06111735 0.0055517820959     1 -0.76364407 DRC3pHillFitModelFixS0
 #> 2: 0.03159935 0.0001450862960     1  0.14499197 DRC3pHillFitModelFixS0
 #> 3: 0.03576754 0.0000003349268     1 -0.48824612 DRC3pHillFitModelFixS0
 #> 4: 0.04890734 0.0000024023028     1  0.04254419 DRC3pHillFitModelFixS0
@@ -374,8 +374,8 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] kableExtra_1.4.1 gDR_1.13.25      gDRutils_1.13.35 gDRimport_1.13.6
-#> [5] gDRcore_1.13.33  BiocStyle_2.43.1
+#> [1] kableExtra_1.4.1 gDR_1.13.26      gDRutils_1.13.40 gDRimport_1.13.6
+#> [5] gDRcore_1.13.39  BiocStyle_2.43.1
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] viridisLite_0.4.3           farver_2.1.2               
@@ -398,7 +398,7 @@ sessionInfo()
 #> [35] gtools_3.9.5                MASS_7.3-66                
 #> [37] MultiAssayExperiment_1.41.2 SummarizedExperiment_1.45.0
 #> [39] mvtnorm_1.5-0               cli_3.6.6                  
-#> [41] rmarkdown_2.32              ragg_1.6.0                 
+#> [41] rmarkdown_2.33              ragg_1.6.0                 
 #> [43] generics_0.1.4              otel_0.3.0                 
 #> [45] rstudioapi_0.19.0           readxl_1.6.0               
 #> [47] cachem_1.1.0                stringr_1.6.0              
@@ -407,7 +407,7 @@ sessionInfo()
 #> [53] formatR_1.14                cellranger_1.1.0           
 #> [55] XVector_0.55.0              matrixStats_1.6.0          
 #> [57] vctrs_0.7.4                 sandwich_3.1-3             
-#> [59] Matrix_1.7-6                jsonlite_2.0.0             
+#> [59] Matrix_1.7-6                jsonlite_2.1.0             
 #> [61] carData_3.0-6               bookdown_0.48              
 #> [63] car_3.1-5                   IRanges_2.49.0             
 #> [65] S4Vectors_0.53.1            Formula_1.2-6              
