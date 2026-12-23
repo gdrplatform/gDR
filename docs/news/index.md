@@ -1,5 +1,12 @@
 # Changelog
 
+## gDR 1.13.27 - 2026-12-23
+
+- change the normalizations the analysis report offers to the ones the
+  reported experiment types declare
+- add an error that names a reported experiment type with a
+  normalization the report templates do not draw
+
 ## gDR 1.13.26 - 2026-12-22
 
 - fix the PRISM report stopping when it is given metadata columns but no
