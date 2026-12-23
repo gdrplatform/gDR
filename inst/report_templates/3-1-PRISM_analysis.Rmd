@@ -401,47 +401,51 @@ for (feat_meta in c(feature_sets, metadata_columns)) {
   for (d_name in drug_name_vec) {
     # RV plot
     ls_vol_RV <- obj_plot[["ls_plot"]][[feat_meta]][[d_name]][["RV"]]
-    prefix_RV <- 
-      paste0("sa_depmap_vol_panel_RV__", feat_meta, "_", neutralize_spaces(d_name), "_")
-    ls_link_RV <- 
-      prep_filename_path(plt_list = ls_vol_RV,
-                         prefix = prefix_RV,
-                         path_file = file.path(".", "plots"),
-                         file_format = "{{viz_format}}")
-    ls_link[[feat_meta]][[d_name]][["RV"]] <- ls_link_RV
+    if (NROW(ls_vol_RV) > 0) {
+      prefix_RV <- 
+        paste0("sa_depmap_vol_panel_RV__", feat_meta, "_", neutralize_spaces(d_name), "_")
+      ls_link_RV <- 
+        prep_filename_path(plt_list = ls_vol_RV,
+                           prefix = prefix_RV,
+                           path_file = file.path(".", "plots"),
+                           file_format = "{{viz_format}}")
+      ls_link[[feat_meta]][[d_name]][["RV"]] <- ls_link_RV
     
-    ls_path_RV <- 
-      prep_filename_path(plt_list = ls_vol_RV,
-                         prefix = prefix_RV,
-                         path_file = file.path(wd, "plots"))
-    invisible(loop(seq_along(ls_vol_RV), function(x) {
-      save_plot(plt = ls_vol_RV[[x]], 
-                path = ls_path_RV[[x]],
-                format = "{{viz_format}}")
-    }))
+      ls_path_RV <- 
+        prep_filename_path(plt_list = ls_vol_RV,
+                           prefix = prefix_RV,
+                           path_file = file.path(wd, "plots"))
+      invisible(loop(seq_along(ls_vol_RV), function(x) {
+        save_plot(plt = ls_vol_RV[[x]], 
+                  path = ls_path_RV[[x]],
+                  format = "{{viz_format}}")
+      }))
+    }
     # RV table
     ls_tab_RV <- obj_plot[["ls_assoc_data"]][[feat_meta]][[d_name]][["RV"]]
     ls_tab_RV <- ls_tab_RV[lengths(ls_tab_RV) != 0]
-    prefix_tab_RV <- 
-      paste0("sa_depmap_assoc_tab_RV__", feat_meta, "_", neutralize_spaces(d_name), "_")
-    ls_data_RV <- 
-      prep_filename_path(plt_list = ls_tab_RV,
-                         prefix = prefix_tab_RV,
-                         path_file = file.path(".", "tables"),
-                         file_format = "xlsx")
-    dwn_link[[feat_meta]][[d_name]][["RV"]] <- ls_data_RV
+    if (NROW(ls_tab_RV) > 0) {
+      prefix_tab_RV <- 
+        paste0("sa_depmap_assoc_tab_RV__", feat_meta, "_", neutralize_spaces(d_name), "_")
+      ls_data_RV <- 
+        prep_filename_path(plt_list = ls_tab_RV,
+                           prefix = prefix_tab_RV,
+                           path_file = file.path(".", "tables"),
+                           file_format = "xlsx")
+      dwn_link[[feat_meta]][[d_name]][["RV"]] <- ls_data_RV
     
-    ls_path_data_RV <- 
-      prep_filename_path(plt_list = ls_tab_RV,
-                         prefix = prefix_tab_RV,
-                         path_file = file.path(wd, "tables"),
-                         file_format = "xlsx")
-    invisible(loop(seq_along(ls_tab_RV), function(x) {
-      write_xlsx(
-        ls_tab_RV[[x]],
-        path = ls_path_data_RV[[x]]
-      )
-    }))
+      ls_path_data_RV <- 
+        prep_filename_path(plt_list = ls_tab_RV,
+                           prefix = prefix_tab_RV,
+                           path_file = file.path(wd, "tables"),
+                           file_format = "xlsx")
+      invisible(loop(seq_along(ls_tab_RV), function(x) {
+        write_xlsx(
+          ls_tab_RV[[x]],
+          path = ls_path_data_RV[[x]]
+        )
+      }))
+    }
     # GR plot
     ls_vol_GR <- obj_plot[["ls_plot"]][[feat_meta]][[d_name]][["GR"]]
     if (NROW(ls_vol_GR) > 0) {
@@ -663,47 +667,51 @@ for (feat_meta in c(feature_sets, metadata_columns)) {
   for (d_combo in drug_name_grid$drug_combo) {
     # RV plot
     ls_vol_RV <- obj_plot[["ls_plot"]][[feat_meta]][[d_combo]][["RV"]]
-    prefix_RV <- 
-      paste0("combo_depmap_vol_panel_RV__", feat_meta, "_", neutralize_spaces(d_combo), "_")
-    ls_link_RV <- 
-      prep_filename_path(plt_list = ls_vol_RV,
-                         prefix = prefix_RV,
-                         path_file = file.path(".", "plots"),
-                         file_format = "{{viz_format}}")
-    ls_link[[feat_meta]][[d_combo]][["RV"]] <- ls_link_RV
+    if (NROW(ls_vol_RV) > 0) {
+      prefix_RV <- 
+        paste0("combo_depmap_vol_panel_RV__", feat_meta, "_", neutralize_spaces(d_combo), "_")
+      ls_link_RV <- 
+        prep_filename_path(plt_list = ls_vol_RV,
+                           prefix = prefix_RV,
+                           path_file = file.path(".", "plots"),
+                           file_format = "{{viz_format}}")
+      ls_link[[feat_meta]][[d_combo]][["RV"]] <- ls_link_RV
     
-    ls_path_RV <- 
-      prep_filename_path(plt_list = ls_vol_RV,
-                         prefix = prefix_RV,
-                         path_file = file.path(wd, "plots"))
-    invisible(loop(seq_along(ls_vol_RV), function(x) {
-      save_plot(plt = ls_vol_RV[[x]], 
-                path = ls_path_RV[[x]],
-                format = "{{viz_format}}")
-    }))
+      ls_path_RV <- 
+        prep_filename_path(plt_list = ls_vol_RV,
+                           prefix = prefix_RV,
+                           path_file = file.path(wd, "plots"))
+      invisible(loop(seq_along(ls_vol_RV), function(x) {
+        save_plot(plt = ls_vol_RV[[x]], 
+                  path = ls_path_RV[[x]],
+                  format = "{{viz_format}}")
+      }))
+    }
     # RV table
     ls_tab_RV <- obj_plot[["ls_assoc_data"]][[feat_meta]][[d_combo]][["RV"]]
     ls_tab_RV <- ls_tab_RV[lengths(ls_tab_RV) != 0]
-    prefix_tab_RV <- 
-      paste0("combo_depmap_assoc_tab_RV__", feat_meta, "_", neutralize_spaces(d_combo), "_")
-    ls_data_RV <- 
-      prep_filename_path(plt_list = ls_tab_RV,
-                         prefix = prefix_tab_RV,
-                         path_file = file.path(".", "tables"),
-                         file_format = "xlsx")
-    dwn_link[[feat_meta]][[d_combo]][["RV"]] <- ls_data_RV
+    if (NROW(ls_tab_RV) > 0) {
+      prefix_tab_RV <- 
+        paste0("combo_depmap_assoc_tab_RV__", feat_meta, "_", neutralize_spaces(d_combo), "_")
+      ls_data_RV <- 
+        prep_filename_path(plt_list = ls_tab_RV,
+                           prefix = prefix_tab_RV,
+                           path_file = file.path(".", "tables"),
+                           file_format = "xlsx")
+      dwn_link[[feat_meta]][[d_combo]][["RV"]] <- ls_data_RV
     
-    ls_path_data_RV <- 
-      prep_filename_path(plt_list = ls_tab_RV,
-                         prefix = prefix_tab_RV,
-                         path_file = file.path(wd, "tables"),
-                         file_format = "xlsx")
-    invisible(loop(seq_along(ls_tab_RV), function(x) {
-      write_xlsx(
-        ls_tab_RV[[x]],
-        path = ls_path_data_RV[[x]]
-      )
-    }))
+      ls_path_data_RV <- 
+        prep_filename_path(plt_list = ls_tab_RV,
+                           prefix = prefix_tab_RV,
+                           path_file = file.path(wd, "tables"),
+                           file_format = "xlsx")
+      invisible(loop(seq_along(ls_tab_RV), function(x) {
+        write_xlsx(
+          ls_tab_RV[[x]],
+          path = ls_path_data_RV[[x]]
+        )
+      }))
+    }
     # GR plot
     ls_vol_GR <- obj_plot[["ls_plot"]][[feat_meta]][[d_combo]][["GR"]]
     if (NROW(ls_vol_GR) > 0) {
