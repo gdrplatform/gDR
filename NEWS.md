@@ -1,9 +1,12 @@
-## gDR 1.13.26 - 2026-12-22
+## gDR 1.13.26 - 2026-12-23
 * change the normalizations the analysis report offers to the ones the reported experiment types declare
 * add an error that names a reported experiment type with a normalization the report templates do not draw
 
 ## gDR 1.13.25 - 2026-12-21
 * change `run_report()` and the processing report to take the types they cover from the `report` flag of the registry
+
+## gDR 1.13.24 - 2026-12-21
+* add tests that render steps 1 to 3 of the report templates for single-agent and combination data
 
 ## gDR 1.13.23 - 2026-12-20
 * add validate_gdr_input() to the bench import of run_report() and import_data(), with validate_input to skip it
