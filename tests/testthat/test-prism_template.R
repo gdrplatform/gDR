@@ -27,7 +27,8 @@ test_that("the PRISM template skips the feature sets and drugs that have no asso
     whisker::whisker.render(paste(lines[(start + 1):(end - 1)], collapse = "\n"), list(viz_format = "png"))
   }
 
-  saved <- character(0)
+  saved <- new.env()
+  saved$paths <- character(0)
   run_chunk <- function(label, ids, vars) {
     env <- list2env(vars, envir = new.env(parent = environment()))
     env$feature_sets <- "expression"
@@ -43,8 +44,8 @@ test_that("the PRISM template skips the feature sets and drugs that have no asso
     }
     env$neutralize_spaces <- function(x) gsub(" ", "_", x)
     env$loop <- lapply
-    env$save_plot <- function(plt, path, format) saved <<- c(saved, path)
-    env$write_xlsx <- function(x, path) saved <<- c(saved, path)
+    env$save_plot <- function(plt, path, format) saved$paths <- c(saved$paths, path)
+    env$write_xlsx <- function(x, path) saved$paths <- c(saved$paths, path)
     env$prep_nested_plot_chunk <- function(plt_list, link_list, dwn_list, chunk_name) link_list
     env$setorder <- data.table::setorder
     eval(parse(text = chunk_code(label)), envir = env)
@@ -61,5 +62,5 @@ test_that("the PRISM template skips the feature sets and drugs that have no asso
                                 codrug_name_vec = "drug C"))
   expect_identical(names(combo_links), "lineage")
   expect_identical(names(combo_links$lineage), "drug A x drug C")
-  expect_length(saved, 4L)
+  expect_length(saved$paths, 4L)
 })
