@@ -1,3 +1,6 @@
+## gDR 1.13.26 - 2026-12-22
+* fix the PRISM report stopping when it is given metadata columns but no feature data
+
 ## gDR 1.13.25 - 2026-12-21
 * change `run_report()` and the processing report to take the types they cover from the `report` flag of the registry
 
