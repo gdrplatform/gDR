@@ -82,6 +82,16 @@ test_that("the skill scripts parse", {
   }
 })
 
+test_that("the skill scripts read assays through exported gDR functions", {
+  scripts <- unlist(lapply(skill_names, function(skill) {
+    grep("\\.R$", .skill_files(skill), value = TRUE)
+  }))
+  for (script in scripts) {
+    expect_false(any(grepl("BumpyMatrix::", readLines(script, warn = FALSE), fixed = TRUE)),
+                 info = basename(script))
+  }
+})
+
 test_that("the processing script avoids the deprecated validator argument and its list names gDRplots", {
   script <- parse(file.path(skills_dir, "gdr_process_input_data", "scripts", "gdr_process_input_data.R"))
   is_ext <- vapply(script, function(e) {
