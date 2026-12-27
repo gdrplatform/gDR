@@ -1,3 +1,6 @@
+## gDR 1.13.28 - 2026-12-27
+* change the custom fit skill script to read assays with `gDRutils::convert_se_assay_to_dt()`, not BumpyMatrix
+
 ## gDR 1.13.27 - 2026-12-23
 * change the normalizations the analysis report offers to the ones the reported experiment types declare
 * add an error that names a reported experiment type with a normalization the report templates do not draw
