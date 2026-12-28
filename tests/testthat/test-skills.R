@@ -136,3 +136,15 @@ test_that("the guide for agents names every skill and points only at the gdrplat
     }
   }
 })
+
+test_that("the types table of the guide for agents is the one the registry gives", {
+  text <- readLines(file.path(skills_dir, "AGENTS.md"), warn = FALSE)
+  records <- gDRutils::get_experiment_types()
+  expected <- vapply(records, function(r) {
+    sprintf("| `%s` | `%s` | %s | %s | %s | %s |", r[["name"]], r[["key"]], r[["status"]],
+            toString(gDRutils::get_experiment_normalizations(r[["name"]])),
+            if (isTRUE(r[["report"]])) "yes" else "no", sub("\\. .*$", "", r[["description"]]))
+  }, character(1))
+  table_rows <- grep("^\\| `[^`]+` \\| `", text, value = TRUE)
+  expect_identical(table_rows, unname(expected))
+})
