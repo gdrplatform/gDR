@@ -27,6 +27,43 @@ report_experiment_types <- function() {
   names(records)[vapply(records, function(record) isTRUE(record[["report"]]), logical(1))]
 }
 
+#' Experiments of an MAE that the analysis report covers
+#'
+#' The experiments of \code{mae} whose type the report covers (\code{report_experiment_types()}), in
+#' the order of the registry (single-agent first). When none is left, it stops with a message that
+#' names each experiment and the reason: a type that is not registered, or a record with
+#' \code{report = FALSE}, and then also the normalizations the templates have no sections for.
+#'
+#' @param mae A MultiAssayExperiment object.
+#'
+#' @return Character vector of experiment names, at least one.
+#' @keywords internal
+report_mae_experiments <- function(mae) {
+  checkmate::assert_class(mae, "MultiAssayExperiment")
+  covered <- intersect(report_experiment_types(), names(mae))
+  if (length(covered) > 0) {
+    return(covered)
+  }
+  records <- gDRutils::get_experiment_types()
+  drawn <- .ANALYSIS_CHOICES$norm_types
+  reasons <- vapply(names(mae), function(experiment) {
+    if (!experiment %in% names(records)) {
+      return(sprintf("'%s' is not a registered experiment type", experiment))
+    }
+    reason <- sprintf("the record of the experiment type '%s' has report = FALSE", experiment)
+    undrawn <- setdiff(gDRutils::get_experiment_normalizations(experiment), drawn)
+    if (length(undrawn) > 0) {
+      reason <- sprintf("%s, and the report templates have no sections for its normalization %s",
+                        reason, toString(undrawn))
+    }
+    reason
+  }, character(1))
+  stop(sprintf(paste("The analysis report covers none of the experiments of the MAE: %s.",
+                     "It covers the experiment types %s, with sections for the normalizations %s."),
+               paste(reasons, collapse = "; "), toString(report_experiment_types()), toString(drawn)),
+       call. = FALSE)
+}
+
 #' Normalizations the analysis report draws
 #'
 #' The normalizations that the experiment types of the report (\code{report_experiment_types()})

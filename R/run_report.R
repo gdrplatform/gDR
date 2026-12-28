@@ -1703,12 +1703,17 @@ prepare_dynamic_render_params <- function(data_type, mae, output_dir, steps) {
 
   # an MAE input skips steps 1 and 2, so its sections come from the MAE whatever the later steps
   if (data_type == "mae" && !is.null(mae)) {
+    covered <- report_mae_experiments(mae)
     params$has_combo <-
-      gDRutils::get_supported_experiments("combo") %in% names(mae)
-    norm_data <-
-      gDRutils::convert_se_assay_to_dt(mae[[gDRutils::get_supported_experiments("sa")]], "Normalized")
-    params$plot_GR_values <-
-      any(!is.na(norm_data[norm_data$normalization_type == "GR", "x"]))
+      gDRutils::get_supported_experiments("combo") %in% covered
+    params$plot_GR_values <- FALSE
+    for (experiment in covered) {
+      if ("Normalized" %in% SummarizedExperiment::assayNames(mae[[experiment]])) {
+        norm_data <- gDRutils::convert_se_assay_to_dt(mae[[experiment]], "Normalized")
+        params$plot_GR_values <- any(!is.na(norm_data[norm_data$normalization_type == "GR", "x"]))
+        break
+      }
+    }
     params$has_prism_fits <- has_fit_source(mae, "PRISM")
     params[c("has_codilution", "has_cotreatment")] <- combo_layout_flags(mae)
   } else if (file.exists(input_dt_path)) {
