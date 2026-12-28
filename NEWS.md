@@ -1,3 +1,8 @@
+## gDR 1.13.29 - 2026-12-28
+* change the analysis report to take the experiments the report covers instead of a fixed single-agent experiment
+* add an error that names each experiment of an MAE the report does not cover and the reason
+* add a table of the experiment types and the steps for a registered type to the guide for agents
+
 ## gDR 1.13.27 - 2026-12-23
 * change the normalizations the analysis report offers to the ones the reported experiment types declare
 * add an error that names a reported experiment type with a normalization the report templates do not draw
