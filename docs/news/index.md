@@ -1,5 +1,11 @@
 # Changelog
 
+## gDR 1.13.28 - 2026-12-27
+
+- change the custom fit skill script to read assays with
+  [`gDRutils::convert_se_assay_to_dt()`](https://gdrplatform.github.io/gDRutils/reference/convert_se_assay_to_dt.html),
+  not BumpyMatrix
+
 ## gDR 1.13.27 - 2026-12-23
 
 - change the normalizations the analysis report offers to the ones the
