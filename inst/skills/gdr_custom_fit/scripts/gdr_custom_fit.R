@@ -120,12 +120,8 @@ suppressPackageStartupMessages({
   if (!assay_name %in% SummarizedExperiment::assayNames(se)) {
     return(NULL)
   }
-  data.table::as.data.table(
-    BumpyMatrix::unsplitAsDataFrame(
-      SummarizedExperiment::assay(se, assay_name),
-      row.field = "row", column.field = "column"
-    )
-  )
+  gDRutils::convert_se_assay_to_dt(se, assay_name, include_metadata = FALSE,
+                                   drop_masked = FALSE)
 }
 
 
@@ -445,7 +441,7 @@ if (.filed) {
       if ("fit_source" %in% names(orig_dt)) {
         orig_dt <- orig_dt[orig_dt$fit_source == "gDR", ]
       }
-      key <- intersect(c("row", "column", profile$slicing_cols), names(ref_dt))
+      key <- intersect(c("rId", "cId", profile$slicing_cols), names(ref_dt))
       cols <- c(key, reference$col)
       both <- merge(orig_dt[, cols, with = FALSE], ref_dt[, cols, with = FALSE],
                     by = key, suffixes = c(".pipeline", ".reference"))
