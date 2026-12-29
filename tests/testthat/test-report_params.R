@@ -192,3 +192,18 @@ test_that("report_normalizations names a reported type with a normalization the 
   expect_error(resolve_analysis_params(list()), msg, fixed = TRUE)
   expect_error(narrowing_selections(list(), list()), msg, fixed = TRUE)
 })
+
+test_that("report_mae_experiments keeps the covered experiments and names the others", {
+  mae <- gDRutils::get_synthetic_data("finalMAE_combo_matrix_small.qs2")
+  expect_identical(report_mae_experiments(mae), intersect(report_experiment_types(), names(mae)))
+
+  gDRutils::local_experiment_types()
+  .register_ei_toy("toy_hidden_ei", report = FALSE)
+  se <- mae[[gDRutils::get_supported_experiments("sa")]]
+  toy_mae <- MultiAssayExperiment::MultiAssayExperiment(experiments = list(toy_hidden_ei = se, unknown_type = se))
+  msg <- paste0("The analysis report covers none of the experiments of the MAE: the record of the experiment ",
+                "type 'toy_hidden_ei' has report = FALSE, and the report templates have no sections for its ",
+                "normalization EI; 'unknown_type' is not a registered experiment type.")
+  expect_error(report_mae_experiments(toy_mae), msg, fixed = TRUE)
+  expect_error(prepare_dynamic_render_params("mae", toy_mae, withr::local_tempdir(), 3), msg, fixed = TRUE)
+})

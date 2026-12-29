@@ -51,6 +51,28 @@ The processed `.qs2` is what passes from one skill to the next, and the output o
 
 Do not make these for the user: the time windows and the normalization of a time-course analysis, whether cell lines or drugs shared by two datasets are pooled in a merge, a merge that continues despite a mismatch, and which normalization (RV or GR) to use when the data have both. Use only drug and cell line names that appear in the data. Enter time windows exactly as the user gave them.
 
+## Experiment types
+
+The packages read the type of each experiment from the experiment-type registry of gDRutils. The built-in types, as `gDRutils::get_experiment_types()` returns them (the first sentence of each description):
+
+| Name | Key | Status | Normalizations | In the report | Description |
+|---|---|---|---|---|---|
+| `single-agent` | `sa` | live | RV, GR | yes | One drug per treatment; dose-response curve over one concentration series |
+| `combination` | `combo` | live | RV, GR | yes | Two drugs per treatment; response over a concentration grid, co-treatment or dose-ratio series |
+| `co-dilution` | `cd` | legacy | RV, GR | no | Legacy: keeps old objects and the golden objects valid; becomes the layout codilution inside combination |
+| `time-course` | `time-course` | live | RV, GR | no | Live-cell imaging; cell counts over time |
+
+A legacy type only keeps objects created earlier valid. Another readout, such as an enzyme assay, is registered for the R session with `gDRutils::register_experiment_type()`. Its help page and the section "Bring your own experiment type" of the gDRcore vignette on custom fitting register the same enzyme-inhibition type: key `ei`, normalization `EI` labelled "Enzyme activity (fraction of control)", metrics `ec50` (IC50) and `h` (Hill coefficient).
+
+Processing does not detect a registered type yet, so its data go through these steps by hand:
+
+1. A long table with one row per measurement and at least these columns: the row identifier (for example the compound), the column identifier (for example the target), `Concentration`, the response `x`, and `normalization_type` holding the id of a normalization that the record declares.
+2. In the same session, register a fit profile that slices by `normalization_type` with `gDRutils::register_fit_profile()`, then the type. Both are lost when the session ends.
+3. Build the experiment with `gDRutils::convert_dt_to_se()` into the `Averaged` assay, fit it with `gDRutils::apply_fit()` and check it with `gDRutils::validate_SE()`. The fit function returns `x_0`, `x_inf`, `ec50` and `h`, the columns the plots need.
+4. Draw the curves with `gDRplots::plot_dose_response_sa()` and the metrics with `gDRplots::plot_boxplot_metric_sa()`, with `experiment_type` set, inside `gDRutils::with_identifiers()` that maps the drug and cell line roles to the two identifier columns.
+
+The analysis report draws only the types marked "yes" above and stops on an MAE that has no experiment of those types.
+
 ## What the skills do not cover
 
 - The plots and tables skill draws single-agent and combination experiments. A time-course experiment is drawn only by `gdr_timecourse_analysis`, which keeps its growth rates in tables and not in the object; `gdr_data_manipulation` does not take that object, and it can be refitted with a function supplied by the user.
