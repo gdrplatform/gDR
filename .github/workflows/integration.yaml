@@ -1,0 +1,66 @@
+# Checks each public gDR package against the other gDR packages it depends on, in a clean public
+# container (Bioconductor devel, CRAN). It uses no secrets. See .github/integration/check_stack.R.
+#
+# Two modes run for every package:
+#   main    all gDR packages from their main branches. A failure means that the main branches do
+#           not work together, before anything reaches Bioconductor.
+#   floors  the gDR dependencies at the oldest commit that meets the floor in DESCRIPTION. A failure
+#           means that a floor is too low: the package needs something newer than it declares.
+# It runs every night, on request, and on pull requests that change this check.
+
+name: integration
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/integration/**'
+      - '.github/workflows/integration.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.package }} (${{ matrix.mode }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    container: docker.io/bioconductor/bioconductor_docker:devel
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [gDRutils, gDRimport, gDRcore, gDR]
+        mode: [main, floors]
+    env:
+      OUT_DIR: ${{ github.workspace }}/integration-out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the package against the gDR packages it depends on
+        run: |
+          pkg_dir=""
+          if [ "${{ matrix.package }}" = "gDR" ]; then pkg_dir="$GITHUB_WORKSPACE"; fi
+          Rscript .github/integration/check_stack.R "${{ matrix.package }}" "${{ matrix.mode }}" "$pkg_dir" "$OUT_DIR"
+      - name: Show the summary
+        if: always()
+        run: |
+          if [ -f "$OUT_DIR/summary.md" ]; then cat "$OUT_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-${{ matrix.package }}-${{ matrix.mode }}
+          path: |
+            ${{ env.OUT_DIR }}/*.log
+            ${{ env.OUT_DIR }}/summary.md
+            ${{ env.OUT_DIR }}/*.Rcheck/00check.log
+            ${{ env.OUT_DIR }}/*.Rcheck/tests/*.Rout*
+          if-no-files-found: ignore
