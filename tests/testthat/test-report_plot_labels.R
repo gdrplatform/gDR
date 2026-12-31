@@ -444,6 +444,7 @@ test_that("the analysis report draws the single-agent curves with the units of i
 })
 
 test_that("the analysis report names the experiment whose drugs have no stored unit", {
+  testthat::skip_if_not_installed("gDRplots", minimum_version = gDR:::.GDRPLOTS_MIN_VERSION)
   sa_name <- gDRutils::get_supported_experiments("sa")
   combo_name <- gDRutils::get_supported_experiments("combo")
   note_of <- function(with_units) {
