@@ -1,3 +1,8 @@
+## gDR 1.13.30 - 2026-12-31
+* add a nightly workflow that checks the gDR stack at the main branches and at the declared floors
+* change the floors of gDRcore, gDRutils and gDRtestData to 1.13.38, 1.13.40 and 1.13.5, the oldest that pass
+* fix a report test that failed without gDRplots
+
 ## gDR 1.13.29 - 2026-12-28
 * change the analysis report to take the experiments the report covers instead of a fixed single-agent experiment
 * add an error that names each experiment of an MAE the report does not cover and the reason
